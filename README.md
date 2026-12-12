@@ -22,6 +22,9 @@ The "Remove background" button runs BRIA RMBG-1.4 in the browser via Transformer
 ## Custom role icons
 Each role slot takes your own image. "Flat colour" removes the background colour found in the corners instantly; "Smart (AI)" uses the same RMBG model as the character cutout. Icons are stored only on the device, never in this repo.
 
+## Live motion
+Turn on **Animate** to give the character idle motion: breathing, head sway, hands, and hair/cloth sway, driven by six points (head, neck, chest, hips, two hands). **Detect face & hands** finds them with MediaPipe Pose (downloads ~10 MB once); **Edit points** lets you drag them. **Export video loop** renders a seamless MP4 frame by frame with WebCodecs where available, and falls back to real-time recording otherwise.
+
 ## Updating
 Edit files, then bump `VERSION` in `sw.js` (e.g. `splash-v2`) so installed copies pick up the change. Users get the new version the next time they open it online.
 
