@@ -1,8 +1,9 @@
 // Bump VERSION whenever you change any file, so phones pick up the update.
-const VERSION = 'splash-v1';
+const VERSION = 'splash-v2';
 const FILES = [
   './',
   './index.html',
+  './bg-worker.js',
   './fonts.css',
   './manifest.webmanifest',
   './icons/icon-192.png',

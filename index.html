@@ -23,6 +23,7 @@
    LAYOUT laptop: canvas left, 360px control rail right; phone: sticky canvas on top, controls below */
 :root{color-scheme:dark;--bg:#0c0b10;--panel:#15131b;--edge:#2b2835;--ink:#f1eef6;--mut:#a29cb1;--acc:#ff2f6d}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 .wrap{padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px));max-width:1600px;margin:0 auto}
@@ -65,6 +66,13 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
 .chip:has(input:checked){border-color:var(--acc);color:var(--ink)}
 .chip input{accent-color:var(--acc);margin:0}
 .tip{font-size:13px;color:var(--mut);margin:0}
+.bgrow{display:flex;gap:8px}
+.bgrow .btn{flex:1;justify-content:center}
+.bgrow #undoBg{flex:0 0 auto}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.hot{border-color:var(--acc);color:var(--acc)}
+.meter{height:6px;border-radius:3px;background:#0f0e14;overflow:hidden;border:1px solid var(--edge)}
+.meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 .foot{font-size:13px;color:var(--mut);padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
 .ios{font-size:13px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:10px 14px;margin:0 0 14px}
 @media(max-width:979px){.preview{top:env(safe-area-inset-top,0px)}}
@@ -85,15 +93,18 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
 
 <div class="app">
   <div class="preview">
-    <div class="stage" id="stage"><canvas id="cv" width="1920" height="1080"></canvas><div class="hint" id="hint">Sample silhouette · add a cutout PNG</div></div>
+    <div class="stage" id="stage"><canvas id="cv" width="1920" height="1080"></canvas><div class="hint" id="hint">Sample silhouette · add an image</div></div>
     <div class="status" id="status">Drag the character to move it. Export saves at full size.</div>
   </div>
 
   <div class="rail">
     <section class="panel">
       <h2>Character</h2>
-      <div class="row"><button class="btn" id="upBtn2" type="button" style="width:100%;justify-content:center">Choose cutout image…</button>
-        <p class="tip">Needs a transparent background. In Photopea: Select → Remove BG, then export PNG.</p></div>
+      <div class="row"><button class="btn" id="upBtn2" type="button" style="width:100%;justify-content:center">Choose image…</button>
+        <div class="bgrow"><button class="btn" id="rmBg" type="button" disabled>Remove background</button><button class="btn" id="undoBg" type="button" hidden>Undo</button></div>
+        <div class="meter" id="meter" hidden><i id="meterBar"></i></div>
+        <div class="chips"><label class="chip"><input type="checkbox" id="autoBg" data-k="autoBg">Remove automatically on upload</label></div>
+        <p class="tip">Runs on your device. The first use downloads a ~45 MB model, then it's cached.</p></div>
       <div class="row"><label class="l" for="scale">Size <output id="o-scale"></output></label><input type="range" id="scale" data-k="scale" min="0.4" max="2" step="0.01"></div>
       <div class="two">
         <div class="row"><label class="l" for="ox">Left / right</label><input type="range" id="ox" data-k="ox" min="-0.5" max="0.5" step="0.005"></div>
@@ -148,14 +159,14 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
     </section>
   </div>
 </div>
-<p class="foot">Use your own cutout of official art or screenshots. Fine for fan posts and stream graphics; don't sell them. Everything stays on your device.</p>
+<p class="foot">Use your own cutout of official art or screenshots. Fine for fan posts and stream graphics; don't sell them. Everything stays on your device. Background removal uses BRIA RMBG-1.4 (free for non-commercial use) via Transformers.js.</p>
 </div>
 
 <script>
 {
 const TH={tempest:{bg:'#120716',a:'#ff2f6d',b:'#7a3cff',ink:'#fff4f8'},voltage:{bg:'#110c03',a:'#ffc629',b:'#ff6a00',ink:'#fff8e6'},neon:{bg:'#04071a',a:'#1fe3ff',b:'#b04dff',ink:'#eefcff'},jade:{bg:'#04120f',a:'#28d9a6',b:'#e9c46a',ink:'#effff9'},crimson:{bg:'#0c0405',a:'#e3241f',b:'#f4efe4',ink:'#fff5f2'},frost:{bg:'#050b18',a:'#79c4ff',b:'#dfeeff',ink:'#f3f9ff'},eclipse:{bg:'#0a0a0a',a:'#ff7b29',b:'#3b6bff',ink:'#fff3ea'}};
 const FONTS={brush:{fam:'Permanent Marker',w:400,up:true,skew:-.1},elegant:{fam:'Cinzel',w:700,up:false,skew:0},block:{fam:'Anton',w:400,up:true,skew:0},pixel:{fam:'Silkscreen',w:700,up:true,skew:0}};
-const DEF={name:'Nova Vex',sub:'Riftbreaker of the Lower City',font:'brush',subStyle:'plain',side:'left',stack:true,showNum:true,numLabel:'Bounty',num:'4,200,000,000',theme:'tempest',ca:null,cb:null,backdrop:'moon',energy:'ribbons',particles:'embers',role:'duelist',aspect:'16:9',scale:1,ox:0,oy:0,flip:false,seed:7,fx:{glow:true,glitch:true,grain:true,scan:false,vig:true,bars:false,icons:true,echo:true}};
+const DEF={autoBg:false,name:'Nova Vex',sub:'Riftbreaker of the Lower City',font:'brush',subStyle:'plain',side:'left',stack:true,showNum:true,numLabel:'Bounty',num:'4,200,000,000',theme:'tempest',ca:null,cb:null,backdrop:'moon',energy:'ribbons',particles:'embers',role:'duelist',aspect:'16:9',scale:1,ox:0,oy:0,flip:false,seed:7,fx:{glow:true,glitch:true,grain:true,scan:false,vig:true,bars:false,icons:true,echo:true}};
 let S=JSON.parse(JSON.stringify(DEF));
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
@@ -304,7 +315,44 @@ $('shuf').addEventListener('click',()=>{S.seed=1+Math.floor(Math.random()*99999)
 $('resetPos').addEventListener('click',()=>{S.scale=1;S.ox=0;S.oy=0;sync();queue()});
 const pick=()=>$('file').click();$('upBtn').addEventListener('click',pick);$('upBtn2').addEventListener('click',pick);
 const status=m=>$('status').textContent=m;
-function loadFile(f){if(!f||!/^image\//.test(f.type)){status('That file isn’t an image.');return}useBlob(f).then(ok=>{if(!ok)return;status('Render loaded. Drag it on the card to place it.');DB.put('img',f).catch(()=>{})})}
+function loadFile(f){if(!f||!/^image\//.test(f.type)){status('That file isn’t an image.');return}
+  if(busy){status('Hang on, still removing the last background.');return}
+  useBlob(f).then(ok=>{if(!ok)return;curBlob=f;origBlob=null;DB.put('img',f).catch(()=>{});DB.put('orig',null).catch(()=>{});
+    const bg=hasBackground(userImg);bgUI(bg);
+    if(bg&&S.autoBg)removeBg();
+    else status(bg?'This image has a background. Tap Remove background to cut the character out.':'Render loaded. Drag it on the card to place it.')})}
+// ---- background removal ----
+let curBlob=null,origBlob=null,busy=false,worker=null;
+function hasBackground(img){const m=Math.min(1,160/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*m)),h=Math.max(1,Math.round(img.height*m));const t=document.createElement('canvas');t.width=w;t.height=h;const g=t.getContext('2d');g.drawImage(img,0,0,w,h);const d=g.getImageData(0,0,w,h).data;let clear=0;for(let i=3;i<d.length;i+=4)if(d[i]<250)clear++;return clear/(w*h)<.02}
+function bgUI(hot){$('rmBg').disabled=!userImg||busy;$('rmBg').classList.toggle('hot',!!hot&&!busy);$('undoBg').hidden=!origBlob||busy;$('upBtn').disabled=$('upBtn2').disabled=busy}
+function meter(f){$('meter').hidden=f==null;if(f!=null)$('meterBar').style.width=Math.round(f*100)+'%'}
+function getWorker(){if(!worker){worker=new Worker('bg-worker.js',{type:'module'})}return worker}
+function removeBg(){
+  if(busy||!userImg)return;
+  let w;try{w=getWorker()}catch(e){status('This browser can’t run background removal. Try Chrome or a newer Safari.');return}
+  busy=true;bgUI(false);status('Getting ready…');meter(0);
+  const im=userImg,k=Math.min(1,2400/Math.max(im.width,im.height)),cw=Math.max(1,Math.round(im.width*k)),ch=Math.max(1,Math.round(im.height*k));
+  const src=document.createElement('canvas');src.width=cw;src.height=ch;src.getContext('2d').drawImage(im,0,0,cw,ch);
+  const finish=(msg,hot)=>{busy=false;meter(null);bgUI(hot);status(msg)};
+  w.onerror=e=>{e.preventDefault&&e.preventDefault();finish('Background removal failed to start. Check your connection and try again.',true)};
+  w.onmessage=({data:m})=>{
+    if(m.type==='loading')status('Loading background remover…');
+    else if(m.type==='progress'){meter(m.loaded/m.total);status(`Downloading model ${(m.loaded/1048576).toFixed(0)} / ${(m.total/1048576).toFixed(0)} MB (first time only)`)}
+    else if(m.type==='running'){meter(null);status('Removing background…')}
+    else if(m.type==='error')finish('Couldn’t remove the background: '+m.message+'. The first run needs an internet connection.',true);
+    else if(m.type==='done'){
+      if(m.width!==cw||m.height!==ch){finish('Couldn’t remove the background (size mismatch).',true);return}
+      const g=src.getContext('2d'),id=g.getImageData(0,0,cw,ch),d=id.data,c=m.channels||1;
+      for(let i=0,j=0;i<d.length;i+=4,j+=c)d[i+3]=Math.min(d[i+3],m.mask[j]);
+      g.putImageData(id,0,0);
+      src.toBlob(b=>{if(!b){finish('Couldn’t build the cutout.',true);return}
+        origBlob=curBlob;curBlob=b;useBlob(b,true).then(()=>{DB.put('img',b).catch(()=>{});DB.put('orig',origBlob).catch(()=>{});finish('Background removed. Not clean enough? Tap Undo and use Photopea instead.',false)})},'image/png');
+    }};
+  src.toBlob(b=>{if(!b){finish('Couldn’t read that image.',true);return}w.postMessage({blob:b,preferGPU:!matchMedia('(pointer:coarse)').matches})},'image/png');
+}
+$('rmBg').addEventListener('click',removeBg);
+$('undoBg').addEventListener('click',()=>{if(!origBlob||busy)return;curBlob=origBlob;origBlob=null;useBlob(curBlob,true).then(()=>{DB.put('img',curBlob).catch(()=>{});DB.put('orig',null).catch(()=>{});bgUI(hasBackground(userImg));status('Original image restored.')})});
+
 $('file').addEventListener('change',e=>loadFile(e.target.files[0]));
 stage.addEventListener('dragover',e=>{e.preventDefault();stage.classList.add('over')});
 stage.addEventListener('dragleave',()=>stage.classList.remove('over'));
@@ -344,7 +392,7 @@ function start(data){
   try{const st=JSON.parse(localStorage.getItem('splash-card')||'null');if(st)S={...S,...st,fx:{...S.fx,...(st.fx||{})}}}catch(e){}
   if(data&&data.name)S={...S,...data,fx:{...S.fx,...(data.fx||{})}};
   sync();render();
-  DB.get('img').then(b=>{if(b)useBlob(b,true)}).catch(()=>{});
+  Promise.all([DB.get('img'),DB.get('orig')]).then(([b,o])=>{if(!b)return;curBlob=b;origBlob=o||null;useBlob(b,true).then(()=>bgUI(hasBackground(userImg)))}).catch(()=>{});
   const fams=Object.values(FONTS).map(f=>`${f.w} 60px "${f.fam}"`).concat(['600 40px "Chakra Petch"']);
   Promise.all(fams.map(f=>document.fonts.load(f).catch(()=>{}))).then(()=>render());
   document.fonts.ready.then(()=>render());
