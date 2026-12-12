@@ -26,7 +26,7 @@ Each role slot takes your own image. "Flat colour" removes the background colour
 Turn on **Animate** to give the character idle motion: breathing, head sway, hands, and hair/cloth sway, driven by six points (head, neck, chest, hips, two hands). **Detect face & hands** finds them with MediaPipe Pose (downloads ~10 MB once); **Edit points** lets you drag them. **Export video loop** renders a seamless MP4 frame by frame with WebCodecs where available, and falls back to real-time recording otherwise.
 
 ## Updating
-Edit files, then bump `VERSION` in `sw.js` (e.g. `splash-v2`) so installed copies pick up the change. Users get the new version the next time they open it online.
+Edit files, then bump `VERSION` in `sw.js` and `APP_VERSION` in `index.html` (e.g. `splash-v10` / `v10`) so installed copies pick up the change. Users get the new version the next time they open it online.
 
 ## Test locally
 `npx serve .` then open the printed URL. (Service workers don't run from file://.)
