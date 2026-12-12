@@ -81,6 +81,8 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
 .btn.sm{height:32px;font-size:13px;padding:0 10px}
 .pins{position:absolute;inset:0;pointer-events:none;z-index:2}
 .pin{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:rgba(12,11,16,.8);border:2px solid var(--acc);color:#fff;font:700 12px "Chakra Petch",sans-serif;display:grid;place-items:center;pointer-events:auto;touch-action:none;cursor:grab;box-shadow:0 0 0 3px rgba(0,0,0,.35)}
+.pin.p2{border-color:#7ee0ff}
+.pin{font-size:11px}
 .foot{font-size:13px;color:var(--mut);padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
 .ios{font-size:13px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:10px 14px;margin:0 0 14px}
 @media(max-width:979px){.preview{top:env(safe-area-inset-top,0px)}}
@@ -125,6 +127,7 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
     <section class="panel">
       <h2>Live motion</h2>
       <div class="chips" style="margin-bottom:12px"><label class="chip"><input type="checkbox" id="live" data-k="live">Animate</label><label class="chip"><input type="checkbox" id="editPins" data-k="editPins">Edit points</label></div>
+      <div class="row"><label class="l">People in the image</label><div class="seg" data-seg="people" id="peopleSeg"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button></div></div>
       <div class="bgrow" style="margin-bottom:8px"><button class="btn" id="detect" type="button">Detect face &amp; hands</button><button class="btn" id="resetPins" type="button">Reset points</button></div>
       <p class="tip" id="rigNote" style="margin-bottom:12px"></p>
       <div class="row"><label class="l" for="liveAmt">Overall motion <output id="o-liveAmt"></output></label><input type="range" id="liveAmt" data-k="liveAmt" min="0" max="2" step="0.05"></div>
@@ -205,7 +208,7 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
 {
 const TH={tempest:{bg:'#120716',a:'#ff2f6d',b:'#7a3cff',ink:'#fff4f8'},voltage:{bg:'#110c03',a:'#ffc629',b:'#ff6a00',ink:'#fff8e6'},neon:{bg:'#04071a',a:'#1fe3ff',b:'#b04dff',ink:'#eefcff'},jade:{bg:'#04120f',a:'#28d9a6',b:'#e9c46a',ink:'#effff9'},crimson:{bg:'#0c0405',a:'#e3241f',b:'#f4efe4',ink:'#fff5f2'},frost:{bg:'#050b18',a:'#79c4ff',b:'#dfeeff',ink:'#f3f9ff'},eclipse:{bg:'#0a0a0a',a:'#ff7b29',b:'#3b6bff',ink:'#fff3ea'}};
 const FONTS={brush:{fam:'Permanent Marker',w:400,up:true,skew:-.1},elegant:{fam:'Cinzel',w:700,up:false,skew:0},block:{fam:'Anton',w:400,up:true,skew:0},pixel:{fam:'Silkscreen',w:700,up:true,skew:0}};
-const DEF={live:false,editPins:false,liveAmt:1,mBreath:1,mHead:1,mHands:1,mCloth:1,loopLen:'8',rigImg:null,rigPh:null,rigSrc:'shape',autoBg:false,iconTint:true,iconMethod:'flat',name:'Nova Vex',sub:'Riftbreaker of the Lower City',font:'brush',subStyle:'plain',side:'left',stack:true,showNum:true,numLabel:'Bounty',num:'4,200,000,000',theme:'tempest',ca:null,cb:null,backdrop:'moon',energy:'ribbons',particles:'embers',role:'duelist',aspect:'16:9',scale:1,ox:0,oy:0,flip:false,seed:7,fx:{glow:true,glitch:true,grain:true,scan:false,vig:true,bars:false,icons:true,echo:true}};
+const DEF={live:false,editPins:false,liveAmt:1,mBreath:1,mHead:1,mHands:1,mCloth:1,loopLen:'8',people:'1',rigs:null,rigsPh:null,rigSrc:'shape',autoBg:false,iconTint:true,iconMethod:'flat',name:'Nova Vex',sub:'Riftbreaker of the Lower City',font:'brush',subStyle:'plain',side:'left',stack:true,showNum:true,numLabel:'Bounty',num:'4,200,000,000',theme:'tempest',ca:null,cb:null,backdrop:'moon',energy:'ribbons',particles:'embers',role:'duelist',aspect:'16:9',scale:1,ox:0,oy:0,flip:false,seed:7,fx:{glow:true,glitch:true,grain:true,scan:false,vig:true,bars:false,icons:true,echo:true}};
 let S=JSON.parse(JSON.stringify(DEF));
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
@@ -268,8 +271,8 @@ function frame(){
   let img=userImg,tr=trim;
   if(!img){const k=A+BG;if(!phCache||phCache.k!==k)phCache={k,c:placeholder(A,BG)};img=phCache.c;tr={sx:0,sy:0,sw:700,sh:1300}}
   const ch=(P?H*.74:H*1.04)*S.scale,cw=ch*tr.sw/tr.sh,X=cx+S.ox*W-cw/2,Y=(P?H*.84:H*1.02)-ch+S.oy*H;
-  const rig=userImg?(S.rigImg||null):(S.rigPh||PH_RIG);
-  return{W,H,P,A,B,BG,INK,M,fx,Lft,cx,cy,F,NM,img,tr,ch,cw,X,Y,rig,key:userImg?userImg.src:'ph'+phCache.k};
+  const rigs=userImg?(Array.isArray(S.rigs)?S.rigs:null):(S.rigsPh||[PH_RIG]);
+  return{W,H,P,A,B,BG,INK,M,fx,Lft,cx,cy,F,NM,img,tr,ch,cw,X,Y,rigs,key:userImg?userImg.src:'ph'+phCache.k};
 }
 function drawCharAt(c,f,x,y,w,h){c.save();if(S.flip){c.translate(x+w,y);c.scale(-1,1)}else c.translate(x,y);c.drawImage(f.img,f.tr.sx,f.tr.sy,f.tr.sw,f.tr.sh,0,0,w,h);c.restore()}
 function ribbon(c,f,r,alpha,lw){const{W,H,A,B}=f,y0=r()*H,y1=r()*H;c.strokeStyle=rgba(r()<.75?A:B,alpha);c.lineWidth=lw;c.lineCap='round';c.beginPath();c.moveTo(-W*.1,y0);c.bezierCurveTo(W*(.2+r()*.3),y0+(r()-.5)*H*1.4,W*(.5+r()*.3),y1+(r()-.5)*H*1.4,W*1.1,y1);c.stroke()}
@@ -388,34 +391,42 @@ function glTexture(f){
 }
 // Smooth weights that say how much each mesh point follows the head, chest, hands and the loose edges (hair, coat).
 function ss(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
-function glWeights(f,rig){
-  const ar=f.tr.sw/f.tr.sh,key=JSON.stringify(rig)+ar;if(GL.wKey===key)return;
-  const P=k=>({x:rig[k][0]*ar,y:rig[k][1]}),hd=P('head'),nk=P('neck'),chs=P('chest'),hp=P('hip'),ha=P('handA'),hb=P('handB');
-  const s=Math.max(.035,Math.hypot(hd.x-nk.x,hd.y-nk.y)),N=GL.N,mk=()=>new Float32Array(N),R={ar,s,hd,nk,ch:chs,hp,wh:mk(),whr:mk(),wc:mk(),wa:mk(),wb:mk(),wcl:mk(),wbob:mk()};
-  const span=Math.max(s,hp.y-nk.y);
-  for(let n=0;n<N;n++){const x=GL.rest[n*2]*ar,y=GL.rest[n*2+1],dh=Math.hypot(x-hd.x,y-hd.y);
-    const wh=ss(2.8*s,1.1*s,dh)*ss(nk.y+.5*s,nk.y-.3*s,y);R.wh[n]=wh;R.whr[n]=wh*ss(.8*s,2.2*s,dh);
-    const wa=ss(1.4*s,.35*s,Math.hypot(x-ha.x,y-ha.y)),wb=ss(1.4*s,.35*s,Math.hypot(x-hb.x,y-hb.y)),wHand=Math.max(wa,wb);R.wa[n]=wa;R.wb[n]=wb;
-    R.wc[n]=Math.exp(-((Math.hypot(x-chs.x,y-chs.y)/(2.1*s))**2))*(1-wh)*(1-wHand);
-    const ty=clamp((y-nk.y)/span,0,1),xs=nk.x+(hp.x-nk.x)*ty,e=ss(1.1*s,2.8*s,Math.abs(x-xs)),fy=ss(nk.y,hp.y+1.5*s,y);
-    R.wcl[n]=clamp(e*fy+.8*ss(hp.y+.5*s,hp.y+5*s,y),0,1)*(1-wHand)*(1-wh);
-    R.wbob[n]=1-ss(hp.y,hp.y+6*s,y)}
-  GL.R=R;GL.wKey=key;
+function glWeights(f,rigs){
+  const ar=f.tr.sw/f.tr.sh,key=JSON.stringify(rigs)+ar;if(GL.wKey===key)return;
+  const N=GL.N,mk=()=>new Float32Array(N),np=rigs.length;
+  const people=rigs.map((rig,pi)=>{const P=k=>({x:rig[k][0]*ar,y:rig[k][1]}),hd=P('head'),nk=P('neck'),ch=P('chest'),hp=P('hip'),ha=P('handA'),hb=P('handB');
+    return{hd,nk,ch,hp,ha,hb,s:Math.max(.035,Math.hypot(hd.x-nk.x,hd.y-nk.y)),ph:pi*1.7,wh:mk(),whr:mk(),wc:mk(),wa:mk(),wb:mk(),wcl:mk(),wbob:mk()}});
+  const own=new Float32Array(np);
+  for(let n=0;n<N;n++){const x=GL.rest[n*2]*ar,y=GL.rest[n*2+1];
+    // which person does this point belong to? (soft split by distance to each body's centre line)
+    let tot=0;people.forEach((p,i)=>{const span=Math.max(p.s,p.hp.y-p.nk.y),ty=clamp((y-p.nk.y)/span,0,1),xs=p.nk.x+(p.hp.x-p.nk.x)*ty,dy=y<p.hd.y-p.s?(p.hd.y-p.s-y):0;
+      const d=Math.hypot(x-xs,dy);own[i]=np===1?1:Math.exp(-((d/(2.2*p.s))**2))+1e-6;tot+=own[i]});
+    people.forEach((p,i)=>{const o=own[i]/tot,{s,hd,nk,ch,hp,ha,hb}=p,span=Math.max(s,hp.y-nk.y),dh=Math.hypot(x-hd.x,y-hd.y);
+      const wh=ss(2.8*s,1.1*s,dh)*ss(nk.y+.5*s,nk.y-.3*s,y);p.wh[n]=wh*o;p.whr[n]=wh*ss(.8*s,2.2*s,dh)*o;
+      const wa=ss(1.4*s,.35*s,Math.hypot(x-ha.x,y-ha.y)),wb=ss(1.4*s,.35*s,Math.hypot(x-hb.x,y-hb.y)),wH=Math.max(wa,wb);p.wa[n]=wa*o;p.wb[n]=wb*o;
+      p.wc[n]=Math.exp(-((Math.hypot(x-ch.x,y-ch.y)/(2.1*s))**2))*(1-wh)*(1-wH)*o;
+      const ty=clamp((y-nk.y)/span,0,1),xs=nk.x+(hp.x-nk.x)*ty,e=ss(1.1*s,2.8*s,Math.abs(x-xs)),fy=ss(nk.y,hp.y+1.5*s,y);
+      p.wcl[n]=clamp(e*fy+.8*ss(hp.y+.5*s,hp.y+5*s,y),0,1)*(1-wH)*(1-wh)*o;
+      p.wbob[n]=(1-ss(hp.y,hp.y+6*s,y))*o})}
+  GL.R={ar,people};GL.wKey=key;
 }
 function glDraw(f,t,L){
-  const gl=GL.gl;glTexture(f);const rig=f.rig||PH_RIG;glWeights(f,rig);
-  const R=GL.R,{ar,s,nk,ch}=R,w=2*Math.PI/L,amt=+S.liveAmt,b=S.mBreath*amt,hA=S.mHands*amt,cl=S.mCloth*amt;
-  const th=.05*S.mHead*amt*Math.sin(w*t),thl=.05*S.mHead*amt*Math.sin(w*t-1.1),br=Math.sin(2*w*t),bob=Math.sin(2*w*t+.5);
-  const a1=Math.sin(w*t+.6),a2=Math.sin(2*w*t+1.3),b1=Math.sin(w*t+2.4),b2=Math.sin(2*w*t+3.7),rest=GL.rest,pos=GL.pos;
-  for(let n=0;n<GL.N;n++){const x=rest[n*2]*ar,y=rest[n*2+1];let X=x,Y=y;
-    const a=th*R.wh[n]+(thl-th)*R.whr[n]*1.3;
-    if(a){const dx=x-nk.x,dy=y-nk.y,co=Math.cos(a),si=Math.sin(a);X=nk.x+dx*co-dy*si;Y=nk.y+dx*si+dy*co}
-    const wc=R.wc[n];X+=(x-ch.x)*.02*b*br*wc;Y-=.035*s*b*(.5+.5*br)*(wc*.8+R.wh[n]*.6);
-    X+=s*.08*hA*(R.wa[n]*a1+R.wb[n]*b1);Y+=s*.06*hA*(R.wa[n]*a2+R.wb[n]*b2);
-    const ph=2*w*t-y/s*.9,wl=R.wcl[n];X+=s*.16*cl*wl*Math.sin(ph);Y+=s*.02*cl*wl*Math.cos(ph);
-    Y+=R.wbob[n]*s*.012*b*bob;
-    pos[n*2]=X/ar;pos[n*2+1]=Y}
-  const p=GL.pad,full=Math.max(f.cw,f.ch)*(1+2*p),k=Math.min(1,1600/full),gw=Math.max(2,Math.round(f.cw*(1+2*p)*k)),gh=Math.max(2,Math.round(f.ch*(1+2*p)*k));
+  const gl=GL.gl;glTexture(f);glWeights(f,f.rigs);
+  const{ar,people}=GL.R,w=2*Math.PI/L,amt=+S.liveAmt,b=S.mBreath*amt,hA=S.mHands*amt,cl=S.mCloth*amt,rest=GL.rest,pos=GL.pos;
+  // per-person motion values; each person is offset in phase so they don't move in lockstep
+  const M=people.map(p=>{const q=p.ph;return{th:.05*S.mHead*amt*Math.sin(w*t+q),thl:.05*S.mHead*amt*Math.sin(w*t-1.1+q),br:Math.sin(2*w*t+q),bob:Math.sin(2*w*t+.5+q),
+    a1:Math.sin(w*t+.6+q),a2:Math.sin(2*w*t+1.3+q),b1:Math.sin(w*t+2.4+q),b2:Math.sin(2*w*t+3.7+q),cw:2*w*t+q}});
+  for(let n=0;n<GL.N;n++){const x=rest[n*2]*ar,y=rest[n*2+1];let DX=0,DY=0;
+    for(let i=0;i<people.length;i++){const p=people[i],m=M[i],s=p.s;let X=x,Y=y;
+      const a=m.th*p.wh[n]+(m.thl-m.th)*p.whr[n]*1.3;
+      if(a){const dx=x-p.nk.x,dy=y-p.nk.y,co=Math.cos(a),si=Math.sin(a);X=p.nk.x+dx*co-dy*si;Y=p.nk.y+dx*si+dy*co}
+      const wc=p.wc[n];X+=(x-p.ch.x)*.02*b*m.br*wc;Y-=.035*s*b*(.5+.5*m.br)*(wc*.8+p.wh[n]*.6);
+      X+=s*.08*hA*(p.wa[n]*m.a1+p.wb[n]*m.b1);Y+=s*.06*hA*(p.wa[n]*m.a2+p.wb[n]*m.b2);
+      const ph=m.cw-y/s*.9,wl=p.wcl[n];X+=s*.16*cl*wl*Math.sin(ph);Y+=s*.02*cl*wl*Math.cos(ph);
+      Y+=p.wbob[n]*s*.012*b*m.bob;
+      DX+=X-x;DY+=Y-y}
+    pos[n*2]=(x+DX)/ar;pos[n*2+1]=y+DY}
+  const pd=GL.pad,full=Math.max(f.cw,f.ch)*(1+2*pd),k=Math.min(1,1600/full),gw=Math.max(2,Math.round(f.cw*(1+2*pd)*k)),gh=Math.max(2,Math.round(f.ch*(1+2*pd)*k));
   if(GL.cv.width!==gw||GL.cv.height!==gh){GL.cv.width=gw;GL.cv.height=gh}
   gl.viewport(0,0,gw,gh);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
   gl.bindBuffer(gl.ARRAY_BUFFER,GL.pb);gl.bufferSubData(gl.ARRAY_BUFFER,0,pos);gl.vertexAttribPointer(GL.aP,2,gl.FLOAT,false,0,0);
@@ -432,14 +443,14 @@ function buildLayers(f){
   c=g('glow');if(f.fx.glow){c.shadowColor=rgba(f.A,.9);c.shadowBlur=f.H*.035;c.shadowOffsetX=f.W*3;drawCharAt(c,f,f.X-f.W*3,f.Y,f.cw,f.ch);reset(c);c.shadowOffsetX=0}
 }
 function drawLive(t,L){
-  if(userImg&&!S.rigImg)ensureRig();
+  if(userImg)ensureRig();
   const f=frame(),c=ctx;
   if(dirty||!layers||layers.W!==f.W||layers.H!==f.H){buildLayers(f);dirty=false;placePins(f);document.documentElement.style.setProperty('--acc',f.A)}
   reset(c);c.clearRect(0,0,f.W,f.H);c.drawImage(layers.bg,0,0);
   const w=2*Math.PI/L;
   if(layers.hasLight){c.globalAlpha=Math.min(1,.45+.35*(.5+.5*Math.sin(6*w*t))+.6*Math.pow(Math.abs(Math.sin(5*w*t+1)),24));c.drawImage(layers.light,0,0);c.globalAlpha=1}
   if(f.fx.glow){c.globalAlpha=.85+.15*Math.sin(2*w*t);c.drawImage(layers.glow,0,0);c.globalAlpha=1}
-  const m=glSetup()?glDraw(f,t,L):null;
+  const m=glSetup()&&f.rigs?glDraw(f,t,L):null;
   if(m){const p=GL.pad,x0=f.X-p*f.cw,y0=f.Y-p*f.ch,ww=f.cw*(1+2*p),hh=f.ch*(1+2*p);c.save();if(S.flip){c.translate(x0+ww,y0);c.scale(-1,1)}else c.translate(x0,y0);c.drawImage(m,0,0,ww,hh);c.restore()}
   else drawCharAt(c,f,f.X,f.Y,f.cw,f.ch);
   drawFrontRibbon(c,f);reset(c);drawParticles(c,f,t,L);drawGrade(c,f);c.drawImage(layers.text,0,0);
@@ -455,48 +466,70 @@ function liveUpdate(){
   if(S.live&&!liveRaf){
     if(!glSetup()){S.live=false;sync();status('Live motion needs WebGL, which is turned off in this browser.');return}
     ensureRig();liveT0=performance.now();dirty=true;liveRaf=requestAnimationFrame(liveTick);
-    if(userImg&&S.rigSrc==='shape'&&triedDetect!==userImg.src)detectPose();
+    if(userImg&&S.rigSrc==='shape'&&triedDetect!==userImg.src+'|'+S.people)detectPose();
   }else if(!S.live&&liveRaf){cancelAnimationFrame(liveRaf);liveRaf=0;renderStatic()}
 }
-function autoRig(img,tr){
-  const k=Math.min(1,200/Math.max(tr.sw,tr.sh)),w=Math.max(8,Math.round(tr.sw*k)),h=Math.max(8,Math.round(tr.sh*k));
-  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(img,tr.sx,tr.sy,tr.sw,tr.sh,0,0,w,h);const d=g.getImageData(0,0,w,h).data;
-  const rows=[];for(let y=0;y<h;y++){let mn=-1,mx=-1,sum=0,n=0;for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>60){if(mn<0)mn=x;mx=x;sum+=x;n++}rows.push({mn,mx,cx:n?sum/n:w/2,n})}
-  const at=v=>{const y=clamp(Math.round(v*h),0,h-1);for(let k2=0;k2<h;k2++)for(const yy of[y+k2,y-k2])if(yy>=0&&yy<h&&rows[yy].n)return rows[yy];return{mn:0,mx:w-1,cx:w/2,n:0}};
-  const bust=tr.sw/tr.sh>.75,V=bust?{head:.2,neck:.36,chest:.55,hip:.95,h0:.5,h1:.95}:{head:.08,neck:.16,chest:.28,hip:.52,h0:.3,h1:.62};
-  const pt=v=>[at(v).cx/w,v];let minX=w,maxX=-1,va=.45,vb=.45;
-  for(let y=Math.round(h*V.h0);y<Math.min(h,Math.round(h*V.h1));y++){const r=rows[y];if(!r.n)continue;if(r.mn<minX){minX=r.mn;va=y/h}if(r.mx>maxX){maxX=r.mx;vb=y/h}}
-  return{head:pt(V.head),neck:pt(V.neck),chest:pt(V.chest),hip:pt(V.hip),handA:[(minX+2)/w,va],handB:[(Math.max(maxX,0)-2)/w,vb]};
+// Rig points from the cutout's outline. Splits the image into n side-by-side people when asked.
+function alphaGrid(img,tr){const k=Math.min(1,240/Math.max(tr.sw,tr.sh)),w=Math.max(8,Math.round(tr.sw*k)),h=Math.max(8,Math.round(tr.sh*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(img,tr.sx,tr.sy,tr.sw,tr.sh,0,0,w,h);const d=g.getImageData(0,0,w,h).data,A=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++)A[i]=d[i*4+3]>60?1:0;return{w,h,A}}
+function rigFromGrid(G,x0,x1){
+  const{w,h,A}=G,rows=[];let top=-1,bot=-1;
+  for(let y=0;y<h;y++){let mn=-1,mx=-1,sum=0,n=0;for(let x=x0;x<x1;x++)if(A[y*w+x]){if(mn<0)mn=x;mx=x;sum+=x;n++}rows.push({mn,mx,cx:n?sum/n:(x0+x1)/2,n});if(n){if(top<0)top=y;bot=y}}
+  if(top<0){top=0;bot=h-1}
+  const ht=Math.max(1,bot-top),bust=(x1-x0)/ht>.75,V=bust?{head:.2,neck:.36,chest:.55,hip:.95,h0:.5,h1:.95}:{head:.08,neck:.16,chest:.28,hip:.52,h0:.3,h1:.62};
+  const Y=v=>top+v*ht,at=yy=>{const y=clamp(Math.round(yy),0,h-1);for(let k=0;k<h;k++)for(const q of[y+k,y-k])if(q>=0&&q<h&&rows[q].n)return rows[q];return{cx:(x0+x1)/2}};
+  const pt=v=>[at(Y(v)).cx/w,Y(v)/h];let minX=w,maxX=-1,va=Y(.45)/h,vb=va;
+  for(let y=Math.round(Y(V.h0));y<Math.min(h,Math.round(Y(V.h1)));y++){const r=rows[y];if(!r||!r.n)continue;if(r.mn<minX){minX=r.mn;va=y/h}if(r.mx>maxX){maxX=r.mx;vb=y/h}}
+  if(maxX<0){minX=x0;maxX=x1-1}
+  return{head:pt(V.head),neck:pt(V.neck),chest:pt(V.chest),hip:pt(V.hip),handA:[(minX+2)/w,va],handB:[(maxX-2)/w,vb]};
 }
-function ensureRig(){if(userImg&&!S.rigImg){S.rigImg=autoRig(userImg,trim);S.rigSrc='shape'}}
+function autoRigs(img,tr,n){
+  const G=alphaGrid(img,tr),{w,h,A}=G;n=Math.max(1,n|0);if(n===1)return[rigFromGrid(G,0,w)];
+  const col=new Float32Array(w);let tot=0;for(let x=0;x<w;x++){let c=0;for(let y=0;y<h;y++)c+=A[y*w+x];col[x]=c;tot+=c}
+  const cuts=[0];let acc=0,x=0;
+  for(let k=1;k<n;k++){const goal=tot*k/n;while(x<w&&acc+col[x]<goal){acc+=col[x];x++}
+    // snap the cut to the emptiest column nearby (the gap between two people)
+    const r=Math.round(w*.15/n*2);let best=x,bv=Infinity;for(let q=Math.max(cuts[cuts.length-1]+2,x-r);q<=Math.min(w-2,x+r);q++)if(col[q]<bv){bv=col[q];best=q}cuts.push(best)}
+  cuts.push(w);const out=[];for(let i=0;i<n;i++)out.push(rigFromGrid(G,cuts[i],Math.max(cuts[i]+1,cuts[i+1])));return out;
+}
+function ensureRig(){if(userImg&&(!Array.isArray(S.rigs)||S.rigs.length!==(+S.people||1))){S.rigs=autoRigs(userImg,trim,+S.people||1);S.rigSrc='shape';GL.wKey=null}}
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
-let poseP=null;
-function getPose(){if(!poseP){poseP=(async()=>{const V=await import(MP+'/vision_bundle.mjs');const fsr=await V.FilesetResolver.forVisionTasks(MP+'/wasm');
-  const o=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',delegate:d},runningMode:'IMAGE',numPoses:1,minPoseDetectionConfidence:.2,minPosePresenceConfidence:.2});
-  try{return await V.PoseLandmarker.createFromOptions(fsr,o('GPU'))}catch(e){return await V.PoseLandmarker.createFromOptions(fsr,o('CPU'))}})();poseP.catch(()=>{poseP=null})}return poseP}
+const poseP={};
+function getPose(n){if(!poseP[n]){poseP[n]=(async()=>{const V=await import(MP+'/vision_bundle.mjs');const fsr=await V.FilesetResolver.forVisionTasks(MP+'/wasm');
+  const o=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',delegate:d},runningMode:'IMAGE',numPoses:n,minPoseDetectionConfidence:.2,minPosePresenceConfidence:.2});
+  try{return await V.PoseLandmarker.createFromOptions(fsr,o('GPU'))}catch(e){return await V.PoseLandmarker.createFromOptions(fsr,o('CPU'))}})();poseP[n].catch(()=>{delete poseP[n]})}return poseP[n]}
 async function detectPose(){
   if(!userImg){status('Add a character image first. The sample already has its points.');return}
-  if(detecting)return;detecting=true;triedDetect=userImg.src;$('detect').disabled=true;status('Loading the pose detector (about 10 MB, first time only)…');
-  try{const det=await getPose();status('Finding the face, body and hands…');
+  if(detecting)return;detecting=true;triedDetect=userImg.src+'|'+S.people;$('detect').disabled=true;status('Loading the pose detector (about 10 MB, first time only)…');
+  const n=+S.people||1,fb=autoRigs(userImg,trim,n),who=n>1?'people':'face, body and hands';
+  try{const det=await getPose(n);status(`Finding the ${who}…`);
     const tr=trim,k=Math.min(1,1024/Math.max(tr.sw,tr.sh)),w=Math.round(tr.sw*k),h=Math.round(tr.sh*k),m=Math.round(Math.max(w,h)*.15);
     const c=document.createElement('canvas');c.width=w+2*m;c.height=h+2*m;const g=c.getContext('2d');g.fillStyle='#808080';g.fillRect(0,0,c.width,c.height);g.drawImage(userImg,tr.sx,tr.sy,tr.sw,tr.sh,m,m,w,h);
-    const res=det.detect(c),lm=res&&res.landmarks&&res.landmarks[0],fb=autoRig(userImg,trim);
-    if(!lm){S.rigImg=fb;S.rigSrc='shape';status('Couldn’t spot a pose in this art, so the points were placed by shape. Turn on Edit points to fine-tune.')}
-    else{const U=i=>[clamp((lm[i].x*c.width-m)/w,-.2,1.2),clamp((lm[i].y*c.height-m)/h,-.2,1.2)],mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],vis=i=>lm[i].visibility==null||lm[i].visibility>.2;
+    const res=det.detect(c),found=[];
+    for(const lm of(res&&res.landmarks)||[]){
+      const U=i=>[clamp((lm[i].x*c.width-m)/w,-.2,1.2),clamp((lm[i].y*c.height-m)/h,-.2,1.2)],mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],vis=i=>lm[i].visibility==null||lm[i].visibility>.2;
       const head=mid(U(0),mid(U(2),U(5))),sh=mid(U(11),U(12)),neck=[sh[0]+(head[0]-sh[0])*.25,sh[1]+(head[1]-sh[1])*.25];
+      if(head[1]>=neck[1])continue;
       const hp=mid(U(23),U(24)),hip=(vis(23)||vis(24))&&hp[1]>sh[1]+.05?hp:[sh[0],Math.min(1.2,sh[1]+(sh[1]-head[1])*2.2)];
       const chest=[sh[0]+(hip[0]-sh[0])*.35,sh[1]+(hip[1]-sh[1])*.35],inb=p=>p[0]>-.15&&p[0]<1.15&&p[1]>-.15&&p[1]<1.15;
-      const ha=U(15),hb=U(16);
-      if(head[1]>=neck[1]){S.rigImg=fb;S.rigSrc='shape';status('The detected pose looked wrong for this art, so the points were placed by shape. Turn on Edit points to fine-tune.')}
-      else{S.rigImg={head,neck,chest,hip,handA:vis(15)&&inb(ha)?ha:fb.handA,handB:vis(16)&&inb(hb)?hb:fb.handB};S.rigSrc='pose';status('Found the face, body and hands. Turn on Edit points if anything looks off.')}}
-  }catch(e){if(!S.rigImg){S.rigImg=autoRig(userImg,trim);S.rigSrc='shape'}status('The pose detector couldn’t load ('+((e&&e.message)||'error')+'). Points were placed by shape instead.')}
-  finally{detecting=false;$('detect').disabled=false;dirty=true;sync();queue()}
+      const near=fb.reduce((a,r)=>Math.abs(r.head[0]-head[0])<Math.abs(a.head[0]-head[0])?r:a,fb[0]);
+      const ha=U(15),hb=U(16);found.push({head,neck,chest,hip,handA:vis(15)&&inb(ha)?ha:near.handA,handB:vis(16)&&inb(hb)?hb:near.handB})}
+    // keep detected people; fill any that were missed from the outline guess
+    const rigs=found.slice(0,n);for(const r of fb){if(rigs.length>=n)break;if(!rigs.some(q=>Math.abs(q.head[0]-r.head[0])<.15))rigs.push(r)}
+    while(rigs.length<n)rigs.push(fb[rigs.length]);rigs.sort((a,b)=>a.head[0]-b.head[0]);S.rigs=rigs;
+    if(!found.length){S.rigSrc='shape';status(`Couldn’t spot ${n>1?'the people':'a pose'} in this art, so the points were placed by shape. Turn on Edit points to fine-tune.`)}
+    else if(found.length<n){S.rigSrc='pose';status(`Found ${found.length} of ${n} people. The rest were placed by shape; check them with Edit points.`)}
+    else{S.rigSrc='pose';status(`Found the ${who}. Turn on Edit points if anything looks off.`)}
+  }catch(e){if(!Array.isArray(S.rigs)||S.rigs.length!==n){S.rigs=fb;S.rigSrc='shape'}status('The pose detector couldn’t load ('+((e&&e.message)||'error')+'). Points were placed by shape instead.')}
+  finally{detecting=false;$('detect').disabled=false;GL.wKey=null;dirty=true;sync();queue()}
 }
 const PINS={head:'H',neck:'N',chest:'C',hip:'P',handA:'L',handB:'R'};
 function placePins(f){
-  const box=$('pins');box.hidden=!S.editPins;if(!S.editPins)return;f=f||frame();
-  const rc=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),k=Math.min(rc.width/f.W,rc.height/f.H),ox=rc.left-sr.left+(rc.width-f.W*k)/2,oy=rc.top-sr.top+(rc.height-f.H*k)/2,rig=f.rig||PH_RIG;
-  box.querySelectorAll('.pin').forEach(el=>{const p=rig[el.dataset.pin];if(!p)return;const u=S.flip?1-p[0]:p[0];el.style.left=(ox+(f.X+u*f.cw)*k)+'px';el.style.top=(oy+(f.Y+p[1]*f.ch)*k)+'px'});
+  const box=$('pins');box.hidden=!S.editPins;if(!S.editPins)return;f=f||frame();const rigs=f.rigs||[PH_RIG],multi=rigs.length>1;
+  const sig=rigs.length+'';if(box.dataset.sig!==sig){box.dataset.sig=sig;box.innerHTML=rigs.map((_,i)=>Object.entries(PINS).map(([k,l])=>`<div class="pin${i?' p2':''}" data-pin="${i}:${k}">${l}${multi?i+1:''}</div>`).join('')).join('')}
+  const rc=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),k=Math.min(rc.width/f.W,rc.height/f.H),ox=rc.left-sr.left+(rc.width-f.W*k)/2,oy=rc.top-sr.top+(rc.height-f.H*k)/2;
+  box.querySelectorAll('.pin').forEach(el=>{const[i,key]=el.dataset.pin.split(':'),p=rigs[+i]&&rigs[+i][key];if(!p)return;const u=S.flip?1-p[0]:p[0];el.style.left=(ox+(f.X+u*f.cw)*k)+'px';el.style.top=(oy+(f.Y+p[1]*f.ch)*k)+'px'});
 }
 let q=0;function queue(){if(q)return;q=requestAnimationFrame(()=>{q=0;liveUpdate();render();save()})}
 
@@ -511,7 +544,7 @@ function sync(){
   const P=S.aspect==='9:16';stage.style.setProperty('--ar',P?'9/16':'16/9');if(cv.width!==(P?1080:1920)){cv.width=P?1080:1920;cv.height=P?1920:1080}
   $('hint').hidden=!!userImg;
   $('o-liveAmt').textContent=Math.round(S.liveAmt*100)+'%';
-  $('rigNote').textContent='Points: H head, N neck, C chest, P hips, L and R hands. '+(!userImg?'Set for the sample.':S.rigSrc==='pose'?'Found by pose detection.':S.rigSrc==='manual'?'Adjusted by you.':'Placed by shape.');
+  $('rigNote').textContent='Points: H head, N neck, C chest, P hips, L and R hands. '+((+S.people||1)>1&&userImg?'Numbers show which person (1 is leftmost). ':'')+(!userImg?'Set for the sample.':S.rigSrc==='pose'?'Found by pose detection.':S.rigSrc==='manual'?'Adjusted by you.':'Placed by shape.');
   placePins();
 }
 $('sws').innerHTML=Object.entries(TH).map(([k,t])=>`<button type="button" class="sw" data-t="${k}" aria-label="${k} theme" title="${k}" style="background:linear-gradient(135deg,${t.a} 0 50%,${t.b} 50%)"></button>`).join('');
@@ -527,7 +560,7 @@ const pick=()=>$('file').click();$('upBtn').addEventListener('click',pick);$('up
 const status=m=>$('status').textContent=m;
 function loadFile(f){if(!f||!/^image\//.test(f.type)){status('That file isn’t an image.');return}
   if(busy){status('Hang on, still removing the last background.');return}
-  useBlob(f).then(ok=>{if(!ok)return;curBlob=f;origBlob=null;S.rigImg=autoRig(userImg,trim);S.rigSrc='shape';GL.wKey=null;dirty=true;sync();if(S.live)detectPose();DB.put('img',f).catch(()=>{});DB.put('orig',null).catch(()=>{});
+  useBlob(f).then(ok=>{if(!ok)return;curBlob=f;origBlob=null;S.rigs=autoRigs(userImg,trim,+S.people||1);S.rigSrc='shape';GL.wKey=null;dirty=true;sync();if(S.live)detectPose();DB.put('img',f).catch(()=>{});DB.put('orig',null).catch(()=>{});
     const bg=hasBackground(userImg);bgUI(bg);
     if(bg&&S.autoBg)removeBg();
     else status(bg?'This image has a background. Tap Remove background to cut the character out.':'Render loaded. Drag it on the card to place it.')})}
@@ -671,14 +704,14 @@ async function exportVideo(){
   if(ext!=='mp4')status('Saved '+fn+'. This browser can only make WebM. TikTok wants MP4, so export from Chrome or Safari, or convert the file.');
 }
 $('expVid').addEventListener('click',exportVideo);
+$('peopleSeg').addEventListener('click',e=>{if(!e.target.closest('button'))return;if(userImg){S.rigs=autoRigs(userImg,trim,+S.people||1);S.rigSrc='shape';GL.wKey=null;dirty=true;sync();queue();if(S.live||S.editPins)detectPose()}else status('Add an image with more than one person first. The sample has one.')});
 $('detect').addEventListener('click',()=>{if(!userImg){status('Add a character image first. The sample already has its points.');return}detectPose()});
-$('resetPins').addEventListener('click',()=>{if(userImg){S.rigImg=autoRig(userImg,trim);S.rigSrc='shape'}else S.rigPh=null;dirty=true;sync();queue();status('Points reset.')});
-$('pins').innerHTML=Object.entries(PINS).map(([k,l])=>`<div class="pin" data-pin="${k}">${l}</div>`).join('');
+$('resetPins').addEventListener('click',()=>{if(userImg){S.rigs=autoRigs(userImg,trim,+S.people||1);S.rigSrc='shape'}else S.rigsPh=null;GL.wKey=null;dirty=true;sync();queue();status('Points reset.')});
 let pinDrag=null;
 $('pins').addEventListener('pointerdown',e=>{const el=e.target.closest('.pin');if(!el)return;e.stopPropagation();e.preventDefault();pinDrag=el.dataset.pin;el.setPointerCapture(e.pointerId)});
 $('pins').addEventListener('pointermove',e=>{if(!pinDrag)return;const f=frame(),rc=cv.getBoundingClientRect(),k=Math.min(rc.width/f.W,rc.height/f.H),ox=rc.left+(rc.width-f.W*k)/2,oy=rc.top+(rc.height-f.H*k)/2;
   let u=((e.clientX-ox)/k-f.X)/f.cw,v=((e.clientY-oy)/k-f.Y)/f.ch;if(S.flip)u=1-u;u=clamp(u,-.2,1.2);v=clamp(v,-.2,1.2);
-  const nr={...(f.rig||PH_RIG),[pinDrag]:[u,v]};if(userImg){S.rigImg=nr;S.rigSrc='manual'}else S.rigPh=nr;dirty=true;placePins(f);queue()});
+  const[i,key]=pinDrag.split(':'),rigs=(f.rigs||[PH_RIG]).map(r=>({...r}));rigs[+i][key]=[u,v];if(userImg){S.rigs=rigs;S.rigSrc='manual'}else S.rigsPh=rigs;dirty=true;placePins(f);queue()});
 const pinEnd=()=>{if(pinDrag){pinDrag=null;sync()}};$('pins').addEventListener('pointerup',pinEnd);$('pins').addEventListener('pointercancel',pinEnd);
 new ResizeObserver(()=>placePins()).observe(stage);
 // keep the last render between visits (stays on this device)
@@ -696,6 +729,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('l
 function start(data){
   try{const st=JSON.parse(localStorage.getItem('splash-card')||'null');if(st)S={...S,...st,fx:{...S.fx,...(st.fx||{})}}}catch(e){}
   if(data&&data.name)S={...S,...data,fx:{...S.fx,...(data.fx||{})}};
+  if(S.rigImg&&!S.rigs)S.rigs=[S.rigImg];delete S.rigImg;delete S.rigPh;if(S.rigs&&S.rigs.length!==(+S.people||1))S.people=String(S.rigs.length);
   sync();render();liveUpdate();
   ROLES.forEach(ro=>{drawThumb(ro);Promise.all([DB.get('icon:'+ro),DB.get('iconorig:'+ro)]).then(async([b,o])=>{if(!b||!o)return;ICO[ro]=o;IC[ro]=await blobToCanvas(b);drawThumb(ro);iconUI();queue()}).catch(()=>{})});
   Promise.all([DB.get('img'),DB.get('orig')]).then(([b,o])=>{if(!b)return;curBlob=b;origBlob=o||null;useBlob(b,true).then(()=>bgUI(hasBackground(userImg)))}).catch(()=>{});
