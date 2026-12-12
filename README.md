@@ -19,6 +19,9 @@ Export on a phone opens the share sheet → "Save Image" puts it in Photos. On d
 ## Background removal
 The "Remove background" button runs BRIA RMBG-1.4 in the browser via Transformers.js (in `bg-worker.js`). The first use downloads the model (~45 MB on phones, ~90 MB on desktops with WebGPU) from Hugging Face; after that it's cached and works offline. RMBG-1.4 is free for non-commercial use only, so keep this app free.
 
+## Custom role icons
+Each role slot takes your own image. "Flat colour" removes the background colour found in the corners instantly; "Smart (AI)" uses the same RMBG model as the character cutout. Icons are stored only on the device, never in this repo.
+
 ## Updating
 Edit files, then bump `VERSION` in `sw.js` (e.g. `splash-v2`) so installed copies pick up the change. Users get the new version the next time they open it online.
 

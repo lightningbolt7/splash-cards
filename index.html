@@ -73,6 +73,12 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
 .btn.hot{border-color:var(--acc);color:var(--acc)}
 .meter{height:6px;border-radius:3px;background:#0f0e14;overflow:hidden;border:1px solid var(--edge)}
 .meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.irows{display:grid;gap:10px}
+.irow{display:grid;grid-template-columns:48px minmax(0,1fr);grid-template-areas:"t n" "t b";column-gap:10px;row-gap:4px;align-items:center}
+.ithumb{grid-area:t;width:48px;height:48px;border-radius:8px;border:1px solid var(--edge);background:repeating-conic-gradient(#1d1b24 0 25%,#13121a 0 50%) 0 0/12px 12px}
+.iname{grid-area:n;font:600 14px "Chakra Petch",sans-serif}
+.ibtns{grid-area:b;display:flex;gap:6px;flex-wrap:wrap}
+.btn.sm{height:32px;font-size:13px;padding:0 10px}
 .foot{font-size:13px;color:var(--mut);padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
 .ios{font-size:13px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:10px 14px;margin:0 0 14px}
 @media(max-width:979px){.preview{top:env(safe-area-inset-top,0px)}}
@@ -90,6 +96,7 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
 </header>
 <p class="ios" id="iosTip" hidden>To install: tap the Share button, then <b>Add to Home Screen</b>.</p>
 <input type="file" id="file" accept="image/*" hidden>
+<input type="file" id="iconFile" accept="image/*" hidden>
 
 <div class="app">
   <div class="preview">
@@ -145,6 +152,18 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
     </section>
 
     <section class="panel">
+      <h2>Role icons</h2>
+      <p class="tip" style="margin-bottom:10px">Swap in your own icon images. They stay on this device.</p>
+      <div class="irows">
+        <div class="irow" data-role="vanguard"><canvas class="ithumb" width="96" height="96"></canvas><span class="iname">Vanguard</span><div class="ibtns"><button class="btn sm" data-act="up" type="button">Upload</button><button class="btn sm" data-act="bg" type="button" disabled>Remove BG</button><button class="btn sm" data-act="reset" type="button" disabled>Reset</button></div></div>
+        <div class="irow" data-role="duelist"><canvas class="ithumb" width="96" height="96"></canvas><span class="iname">Duelist</span><div class="ibtns"><button class="btn sm" data-act="up" type="button">Upload</button><button class="btn sm" data-act="bg" type="button" disabled>Remove BG</button><button class="btn sm" data-act="reset" type="button" disabled>Reset</button></div></div>
+        <div class="irow" data-role="strategist"><canvas class="ithumb" width="96" height="96"></canvas><span class="iname">Strategist</span><div class="ibtns"><button class="btn sm" data-act="up" type="button">Upload</button><button class="btn sm" data-act="bg" type="button" disabled>Remove BG</button><button class="btn sm" data-act="reset" type="button" disabled>Reset</button></div></div>
+      </div>
+      <div class="row" style="margin-top:12px"><label class="l">Background removal</label><div class="seg" data-seg="iconMethod"><button type="button" data-v="flat">Flat colour (instant)</button><button type="button" data-v="ai">Smart (AI)</button></div></div>
+      <div class="chips"><label class="chip"><input type="checkbox" id="iconTint" data-k="iconTint">Tint to theme colour</label></div>
+    </section>
+
+    <section class="panel">
       <h2>Effects &amp; format</h2>
       <div class="chips" style="margin-bottom:12px">
         <label class="chip"><input type="checkbox" data-fx="glow">Glow</label>
@@ -166,7 +185,7 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
 {
 const TH={tempest:{bg:'#120716',a:'#ff2f6d',b:'#7a3cff',ink:'#fff4f8'},voltage:{bg:'#110c03',a:'#ffc629',b:'#ff6a00',ink:'#fff8e6'},neon:{bg:'#04071a',a:'#1fe3ff',b:'#b04dff',ink:'#eefcff'},jade:{bg:'#04120f',a:'#28d9a6',b:'#e9c46a',ink:'#effff9'},crimson:{bg:'#0c0405',a:'#e3241f',b:'#f4efe4',ink:'#fff5f2'},frost:{bg:'#050b18',a:'#79c4ff',b:'#dfeeff',ink:'#f3f9ff'},eclipse:{bg:'#0a0a0a',a:'#ff7b29',b:'#3b6bff',ink:'#fff3ea'}};
 const FONTS={brush:{fam:'Permanent Marker',w:400,up:true,skew:-.1},elegant:{fam:'Cinzel',w:700,up:false,skew:0},block:{fam:'Anton',w:400,up:true,skew:0},pixel:{fam:'Silkscreen',w:700,up:true,skew:0}};
-const DEF={autoBg:false,name:'Nova Vex',sub:'Riftbreaker of the Lower City',font:'brush',subStyle:'plain',side:'left',stack:true,showNum:true,numLabel:'Bounty',num:'4,200,000,000',theme:'tempest',ca:null,cb:null,backdrop:'moon',energy:'ribbons',particles:'embers',role:'duelist',aspect:'16:9',scale:1,ox:0,oy:0,flip:false,seed:7,fx:{glow:true,glitch:true,grain:true,scan:false,vig:true,bars:false,icons:true,echo:true}};
+const DEF={autoBg:false,iconTint:true,iconMethod:'flat',name:'Nova Vex',sub:'Riftbreaker of the Lower City',font:'brush',subStyle:'plain',side:'left',stack:true,showNum:true,numLabel:'Bounty',num:'4,200,000,000',theme:'tempest',ca:null,cb:null,backdrop:'moon',energy:'ribbons',particles:'embers',role:'duelist',aspect:'16:9',scale:1,ox:0,oy:0,flip:false,seed:7,fx:{glow:true,glitch:true,grain:true,scan:false,vig:true,bars:false,icons:true,echo:true}};
 let S=JSON.parse(JSON.stringify(DEF));
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
@@ -284,7 +303,7 @@ function render(){
     top+=subH}
   if(S.showNum){const ly=top+subS*1.1;c.font=`600 ${subS*.9}px "Chakra Petch"`;c.fillStyle=rgba(INK,.6);c.fillText(S.numLabel||'',x,ly);c.font=`${S.font==='elegant'?'700':'400'} ${numS}px "${S.font==='elegant'?'Cinzel':'Anton'}"`;c.fillStyle=rgba(INK,.42);c.fillText(S.num||'',x,ly+numS*1.05)}
   // role strip
-  if(fx.icons){const roles=['vanguard','duelist','strategist'],s=P?W*.024:H*.024;roles.forEach((ro,i)=>{const on=ro===S.role,px=P?W/2+(i-1)*W*.1:(Lft?W*.955:W*.045),py=P?H*.05:H/2+(i-1)*H*.1;c.save();c.translate(px,py);if(on){c.scale(1.4,1.4);c.fillStyle=c.strokeStyle=A;c.shadowColor=A;c.shadowBlur=s*1.2}else{c.fillStyle=c.strokeStyle=rgba(INK,.4)}icon(c,ro,s);c.restore()});
+  if(fx.icons){const roles=['vanguard','duelist','strategist'],s=P?W*.024:H*.024;roles.forEach((ro,i)=>{const on=ro===S.role,px=P?W/2+(i-1)*W*.1:(Lft?W*.955:W*.045),py=P?H*.05:H/2+(i-1)*H*.1;c.save();c.translate(px,py);if(on){c.scale(1.4,1.4);c.fillStyle=c.strokeStyle=A;c.shadowColor=A;c.shadowBlur=s*1.2}else{c.fillStyle=c.strokeStyle=rgba(INK,.4)}const cu=IC[ro];if(cu){const bx=s*2.3,k=Math.min(bx/cu.width,bx/cu.height),iw=cu.width*k,ih=cu.height*k;if(!on)c.globalAlpha=S.iconTint?.4:.5;c.drawImage(S.iconTint?tint(cu,on?A:INK):cu,-iw/2,-ih/2,iw,ih)}else icon(c,ro,s);c.restore()});
     if(!P){c.strokeStyle=rgba(INK,.25);c.lineWidth=1.5;const lx=Lft?W*.955:W*.045;c.beginPath();c.moveTo(lx,H*.2);c.lineTo(lx,H*.36);c.moveTo(lx,H*.64);c.lineTo(lx,H*.8);c.stroke()}}
   // glitch slices
   if(fx.glitch){r=rng(6);for(let i=0;i<6;i++){const y=r()*H,h=H*(.002+r()*.01),d=(r()-.5)*W*.02;c.drawImage(cv,0,y,W,h,d,y,W,h);if(r()<.5){c.globalCompositeOperation='lighter';c.globalAlpha=.12;c.fillStyle=r()<.5?A:'#00e5ff';c.fillRect(0,y,W,h);reset(c)}}}
@@ -307,6 +326,7 @@ function sync(){
 }
 $('sws').innerHTML=Object.entries(TH).map(([k,t])=>`<button type="button" class="sw" data-t="${k}" aria-label="${k} theme" title="${k}" style="background:linear-gradient(135deg,${t.a} 0 50%,${t.b} 50%)"></button>`).join('');
 document.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('input',()=>{const k=el.dataset.k;S[k]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;sync();queue()}));
+$('iconTint').addEventListener('change',()=>ROLES.forEach(drawThumb));
 document.querySelectorAll('[data-fx]').forEach(el=>el.addEventListener('change',()=>{S.fx[el.dataset.fx]=el.checked;queue()}));
 document.querySelectorAll('[data-seg]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[g.dataset.seg]=b.dataset.v;sync();queue()}));
 $('sws').addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)return;S.theme=b.dataset.t;S.ca=S.cb=null;sync();queue()});
@@ -327,33 +347,70 @@ function hasBackground(img){const m=Math.min(1,160/Math.max(img.width,img.height
 function bgUI(hot){$('rmBg').disabled=!userImg||busy;$('rmBg').classList.toggle('hot',!!hot&&!busy);$('undoBg').hidden=!origBlob||busy;$('upBtn').disabled=$('upBtn2').disabled=busy}
 function meter(f){$('meter').hidden=f==null;if(f!=null)$('meterBar').style.width=Math.round(f*100)+'%'}
 function getWorker(){if(!worker){worker=new Worker('bg-worker.js',{type:'module'})}return worker}
-function removeBg(){
-  if(busy||!userImg)return;
-  let w;try{w=getWorker()}catch(e){status('This browser can’t run background removal. Try Chrome or a newer Safari.');return}
-  busy=true;bgUI(false);status('Getting ready…');meter(0);
-  const im=userImg,k=Math.min(1,2400/Math.max(im.width,im.height)),cw=Math.max(1,Math.round(im.width*k)),ch=Math.max(1,Math.round(im.height*k));
-  const src=document.createElement('canvas');src.width=cw;src.height=ch;src.getContext('2d').drawImage(im,0,0,cw,ch);
-  const finish=(msg,hot)=>{busy=false;meter(null);bgUI(hot);status(msg)};
-  w.onerror=e=>{e.preventDefault&&e.preventDefault();finish('Background removal failed to start. Check your connection and try again.',true)};
+function toBlobP(c){return new Promise(ok=>c.toBlob(ok,'image/png'))}
+function aiMask(src){return new Promise((ok,no)=>{
+  let w;try{w=getWorker()}catch(e){no(new Error('This browser can’t run background removal. Try Chrome or a newer Safari'));return}
+  meter(0);status('Getting ready…');
+  w.onerror=e=>{e.preventDefault&&e.preventDefault();meter(null);no(new Error('Background removal failed to start. Check your connection and try again'))};
   w.onmessage=({data:m})=>{
     if(m.type==='loading')status('Loading background remover…');
     else if(m.type==='progress'){meter(m.loaded/m.total);status(`Downloading model ${(m.loaded/1048576).toFixed(0)} / ${(m.total/1048576).toFixed(0)} MB (first time only)`)}
     else if(m.type==='running'){meter(null);status('Removing background…')}
-    else if(m.type==='error')finish('Couldn’t remove the background: '+m.message+'. The first run needs an internet connection.',true);
-    else if(m.type==='done'){
-      if(m.width!==cw||m.height!==ch){finish('Couldn’t remove the background (size mismatch).',true);return}
-      const g=src.getContext('2d'),id=g.getImageData(0,0,cw,ch),d=id.data,c=m.channels||1;
-      for(let i=0,j=0;i<d.length;i+=4,j+=c)d[i+3]=Math.min(d[i+3],m.mask[j]);
-      g.putImageData(id,0,0);
-      src.toBlob(b=>{if(!b){finish('Couldn’t build the cutout.',true);return}
-        origBlob=curBlob;curBlob=b;useBlob(b,true).then(()=>{DB.put('img',b).catch(()=>{});DB.put('orig',origBlob).catch(()=>{});finish('Background removed. Not clean enough? Tap Undo and use Photopea instead.',false)})},'image/png');
-    }};
-  src.toBlob(b=>{if(!b){finish('Couldn’t read that image.',true);return}w.postMessage({blob:b,preferGPU:!matchMedia('(pointer:coarse)').matches})},'image/png');
+    else if(m.type==='error'){meter(null);no(new Error('Couldn’t remove the background: '+m.message+'. The first run needs an internet connection'))}
+    else if(m.type==='done'){meter(null);if(m.width!==src.width||m.height!==src.height)no(new Error('Couldn’t remove the background (size mismatch)'));else ok(m)}};
+  toBlobP(src).then(b=>{if(!b){meter(null);no(new Error('Couldn’t read that image'));return}w.postMessage({blob:b,preferGPU:!matchMedia('(pointer:coarse)').matches})});
+})}
+function applyMask(src,m){const g=src.getContext('2d'),id=g.getImageData(0,0,src.width,src.height),d=id.data,c=m.channels||1;for(let i=0,j=0;i<d.length;i+=4,j+=c)d[i+3]=Math.min(d[i+3],m.mask[j]);g.putImageData(id,0,0)}
+function removeBg(){
+  if(busy||!userImg)return;busy=true;bgUI(false);iconUI();
+  const im=userImg,k=Math.min(1,2400/Math.max(im.width,im.height)),cw=Math.max(1,Math.round(im.width*k)),ch=Math.max(1,Math.round(im.height*k));
+  const src=document.createElement('canvas');src.width=cw;src.height=ch;src.getContext('2d').drawImage(im,0,0,cw,ch);
+  aiMask(src).then(async m=>{applyMask(src,m);const b=await toBlobP(src);if(!b)throw new Error('Couldn’t build the cutout');
+    origBlob=curBlob;curBlob=b;await useBlob(b,true);DB.put('img',b).catch(()=>{});DB.put('orig',origBlob).catch(()=>{});
+    busy=false;bgUI(false);iconUI();status('Background removed. Not clean enough? Tap Undo and use Photopea instead.')})
+  .catch(e=>{busy=false;bgUI(true);iconUI();status(e.message+'.')});
 }
 $('rmBg').addEventListener('click',removeBg);
 $('undoBg').addEventListener('click',()=>{if(!origBlob||busy)return;curBlob=origBlob;origBlob=null;useBlob(curBlob,true).then(()=>{DB.put('img',curBlob).catch(()=>{});DB.put('orig',null).catch(()=>{});bgUI(hasBackground(userImg));status('Original image restored.')})});
 
 $('file').addEventListener('change',e=>loadFile(e.target.files[0]));
+// ---- custom role icons ----
+const ROLES=['vanguard','duelist','strategist'],IC={},ICO={};let iconRole=null;
+function blobToCanvas(b,max=512){return new Promise((ok,no)=>{const u=URL.createObjectURL(b),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('Couldn’t read that image'))};im.src=u})}
+function trimCanvas(c){const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data;let x0=W,y0=H,x1=-1,y1=-1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>12){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return c;const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return o}
+// Flat colour: remove whatever colour fills the corners, with a soft edge.
+function keyOut(c){const W=c.width,H=c.height,g=c.getContext('2d'),id=g.getImageData(0,0,W,H),d=id.data,p=Math.max(2,Math.round(Math.min(W,H)*.04));
+  let r=0,gg=0,b=0,n=0;for(const[cx,cy]of[[0,0],[W-p,0],[0,H-p],[W-p,H-p]])for(let y=cy;y<cy+p;y++)for(let x=cx;x<cx+p;x++){const i=(y*W+x)*4;r+=d[i];gg+=d[i+1];b+=d[i+2];n++}
+  r/=n;gg/=n;b/=n;
+  for(let i=0;i<d.length;i+=4){const dist=Math.hypot(d[i]-r,d[i+1]-gg,d[i+2]-b),a=dist<40?0:dist>90?255:Math.round((dist-40)/50*255);d[i+3]=Math.min(d[i+3],a)}
+  g.putImageData(id,0,0)}
+function tint(c,col){const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const g=t.getContext('2d');g.drawImage(c,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,t.width,t.height);return t}
+function drawThumb(ro){const cvs=document.querySelector(`.irow[data-role="${ro}"] .ithumb`),g=cvs.getContext('2d');g.clearRect(0,0,96,96);
+  if(IC[ro]){const k=Math.min(76/IC[ro].width,76/IC[ro].height),w=IC[ro].width*k,h=IC[ro].height*k;g.drawImage(S.iconTint?tint(IC[ro],'#e8e4f0'):IC[ro],48-w/2,48-h/2,w,h)}
+  else{g.save();g.translate(48,48);g.fillStyle=g.strokeStyle='#a29cb1';icon(g,ro,26);g.restore()}}
+function iconUI(){document.querySelectorAll('.irow').forEach(r=>{const ro=r.dataset.role;r.querySelector('[data-act=up]').disabled=busy;r.querySelector('[data-act=bg]').disabled=busy||!ICO[ro];r.querySelector('[data-act=reset]').disabled=busy||!ICO[ro]})}
+async function saveIcon(ro){const b=IC[ro]?await toBlobP(IC[ro]):null;DB.put('icon:'+ro,b).catch(()=>{});DB.put('iconorig:'+ro,ICO[ro]||null).catch(()=>{})}
+async function iconRemoveBg(ro,auto){
+  if(busy||!ICO[ro])return;const name=ro[0].toUpperCase()+ro.slice(1);
+  try{const c=await blobToCanvas(ICO[ro]);
+    if(S.iconMethod==='ai'){busy=true;bgUI(false);iconUI();const m=await aiMask(c);applyMask(c,m)}else keyOut(c);
+    IC[ro]=trimCanvas(c);drawThumb(ro);queue();await saveIcon(ro);
+    status(`${name} icon: background removed${S.iconMethod==='ai'?'':' (flat colour)'}.`+(S.iconMethod==='ai'?'':' Not clean? Switch to Smart (AI) and tap Remove BG.'))}
+  catch(e){status(e.message+'.')}
+  finally{busy=false;bgUI(!!userImg&&hasBackground(userImg));iconUI()}}
+document.querySelector('.irows').addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;const ro=b.closest('.irow').dataset.role;
+  if(b.dataset.act==='up'){iconRole=ro;$('iconFile').value='';$('iconFile').click()}
+  else if(b.dataset.act==='bg')iconRemoveBg(ro);
+  else if(b.dataset.act==='reset'){delete IC[ro];delete ICO[ro];drawThumb(ro);iconUI();queue();saveIcon(ro);status('Back to the built-in icon.')}});
+$('iconFile').addEventListener('change',async e=>{const f=e.target.files[0],ro=iconRole;if(!f||!ro)return;
+  if(!/^image\//.test(f.type)){status('That file isn’t an image.');return}
+  try{ICO[ro]=f;const c=await blobToCanvas(f);const bg=hasBackground(c);IC[ro]=trimCanvas(c);drawThumb(ro);iconUI();queue();await saveIcon(ro);
+    if(bg&&S.iconMethod==='flat')await iconRemoveBg(ro,true);
+    else status(bg?'Icon added. It has a background: tap Remove BG.':'Icon added.')}
+  catch(err){delete ICO[ro];status(err.message+'.')}});
+
 stage.addEventListener('dragover',e=>{e.preventDefault();stage.classList.add('over')});
 stage.addEventListener('dragleave',()=>stage.classList.remove('over'));
 stage.addEventListener('drop',e=>{e.preventDefault();stage.classList.remove('over');loadFile(e.dataTransfer.files[0])});
@@ -392,6 +449,7 @@ function start(data){
   try{const st=JSON.parse(localStorage.getItem('splash-card')||'null');if(st)S={...S,...st,fx:{...S.fx,...(st.fx||{})}}}catch(e){}
   if(data&&data.name)S={...S,...data,fx:{...S.fx,...(data.fx||{})}};
   sync();render();
+  ROLES.forEach(ro=>{drawThumb(ro);Promise.all([DB.get('icon:'+ro),DB.get('iconorig:'+ro)]).then(async([b,o])=>{if(!b||!o)return;ICO[ro]=o;IC[ro]=await blobToCanvas(b);drawThumb(ro);iconUI();queue()}).catch(()=>{})});
   Promise.all([DB.get('img'),DB.get('orig')]).then(([b,o])=>{if(!b)return;curBlob=b;origBlob=o||null;useBlob(b,true).then(()=>bgUI(hasBackground(userImg)))}).catch(()=>{});
   const fams=Object.values(FONTS).map(f=>`${f.w} 60px "${f.fam}"`).concat(['600 40px "Chakra Petch"']);
   Promise.all(fams.map(f=>document.fonts.load(f).catch(()=>{}))).then(()=>render());
