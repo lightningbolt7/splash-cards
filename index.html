@@ -82,6 +82,9 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
 .pins{position:absolute;inset:0;pointer-events:none;z-index:2}
 .pin{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:rgba(12,11,16,.8);border:2px solid var(--acc);color:#fff;font:700 12px "Chakra Petch",sans-serif;display:grid;place-items:center;pointer-events:auto;touch-action:none;cursor:grab;box-shadow:0 0 0 3px rgba(0,0,0,.35)}
 .pin.p2{border-color:#7ee0ff}
+.pin.off{opacity:.4;border-style:dashed;text-decoration:line-through}
+.ptog{display:grid;gap:8px;margin-bottom:12px}
+.ptog .who{font-size:13px;color:var(--mut);margin-bottom:4px}
 .pin{font-size:11px}
 .foot{font-size:13px;color:var(--mut);padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
 .ios{font-size:13px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:10px 14px;margin:0 0 14px}
@@ -129,6 +132,7 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
       <div class="chips" style="margin-bottom:12px"><label class="chip"><input type="checkbox" id="live" data-k="live">Animate</label><label class="chip"><input type="checkbox" id="editPins" data-k="editPins">Edit points</label></div>
       <div class="row"><label class="l">People in the image</label><div class="seg" data-seg="people" id="peopleSeg"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button></div></div>
       <div class="bgrow" style="margin-bottom:8px"><button class="btn" id="detect" type="button">Detect face &amp; hands</button><button class="btn" id="resetPins" type="button">Reset points</button></div>
+      <div class="ptog" id="ptog"></div>
       <p class="tip" id="rigNote" style="margin-bottom:12px"></p>
       <div class="row"><label class="l" for="liveAmt">Overall motion <output id="o-liveAmt"></output></label><input type="range" id="liveAmt" data-k="liveAmt" min="0" max="2" step="0.05"></div>
       <div class="two">
@@ -208,7 +212,7 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
 {
 const TH={tempest:{bg:'#120716',a:'#ff2f6d',b:'#7a3cff',ink:'#fff4f8'},voltage:{bg:'#110c03',a:'#ffc629',b:'#ff6a00',ink:'#fff8e6'},neon:{bg:'#04071a',a:'#1fe3ff',b:'#b04dff',ink:'#eefcff'},jade:{bg:'#04120f',a:'#28d9a6',b:'#e9c46a',ink:'#effff9'},crimson:{bg:'#0c0405',a:'#e3241f',b:'#f4efe4',ink:'#fff5f2'},frost:{bg:'#050b18',a:'#79c4ff',b:'#dfeeff',ink:'#f3f9ff'},eclipse:{bg:'#0a0a0a',a:'#ff7b29',b:'#3b6bff',ink:'#fff3ea'}};
 const FONTS={brush:{fam:'Permanent Marker',w:400,up:true,skew:-.1},elegant:{fam:'Cinzel',w:700,up:false,skew:0},block:{fam:'Anton',w:400,up:true,skew:0},pixel:{fam:'Silkscreen',w:700,up:true,skew:0}};
-const DEF={live:false,editPins:false,liveAmt:1,mBreath:1,mHead:1,mHands:1,mCloth:1,loopLen:'8',people:'1',rigs:null,rigsPh:null,rigSrc:'shape',autoBg:false,iconTint:true,iconMethod:'flat',name:'Nova Vex',sub:'Riftbreaker of the Lower City',font:'brush',subStyle:'plain',side:'left',stack:true,showNum:true,numLabel:'Bounty',num:'4,200,000,000',theme:'tempest',ca:null,cb:null,backdrop:'moon',energy:'ribbons',particles:'embers',role:'duelist',aspect:'16:9',scale:1,ox:0,oy:0,flip:false,seed:7,fx:{glow:true,glitch:true,grain:true,scan:false,vig:true,bars:false,icons:true,echo:true}};
+const DEF={live:false,editPins:false,liveAmt:1,mBreath:1,mHead:1,mHands:1,mCloth:1,loopLen:'8',people:'1',off:{},rigs:null,rigsPh:null,rigSrc:'shape',autoBg:false,iconTint:true,iconMethod:'flat',name:'Nova Vex',sub:'Riftbreaker of the Lower City',font:'brush',subStyle:'plain',side:'left',stack:true,showNum:true,numLabel:'Bounty',num:'4,200,000,000',theme:'tempest',ca:null,cb:null,backdrop:'moon',energy:'ribbons',particles:'embers',role:'duelist',aspect:'16:9',scale:1,ox:0,oy:0,flip:false,seed:7,fx:{glow:true,glitch:true,grain:true,scan:false,vig:true,bars:false,icons:true,echo:true}};
 let S=JSON.parse(JSON.stringify(DEF));
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
@@ -392,19 +396,21 @@ function glTexture(f){
 // Smooth weights that say how much each mesh point follows the head, chest, hands and the loose edges (hair, coat).
 function ss(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 function glWeights(f,rigs){
-  const ar=f.tr.sw/f.tr.sh,key=JSON.stringify(rigs)+ar;if(GL.wKey===key)return;
+  const ar=f.tr.sw/f.tr.sh,off=S.off||{},key=JSON.stringify(rigs)+ar+JSON.stringify(off);if(GL.wKey===key)return;const isOff=(i,k)=>!!off[i+':'+k];
   const N=GL.N,mk=()=>new Float32Array(N),np=rigs.length;
-  const people=rigs.map((rig,pi)=>{const P=k=>({x:rig[k][0]*ar,y:rig[k][1]}),hd=P('head'),nk=P('neck'),ch=P('chest'),hp=P('hip'),ha=P('handA'),hb=P('handB');
-    return{hd,nk,ch,hp,ha,hb,s:Math.max(.035,Math.hypot(hd.x-nk.x,hd.y-nk.y)),ph:pi*1.7,wh:mk(),whr:mk(),wc:mk(),wa:mk(),wb:mk(),wcl:mk(),wbob:mk()}});
+  const people=rigs.map((rig,pi)=>{const P=k=>({x:rig[k][0]*ar,y:rig[k][1]}),hd=P('head'),nk=P('neck'),ch=P('chest'),ha=P('handA'),hb=P('handB'),s0=Math.max(.035,Math.hypot(hd.x-nk.x,hd.y-nk.y));
+    // no hips in the picture: run the body line straight down past the bottom edge
+    const hp=isOff(pi,'hip')?{x:nk.x,y:Math.max(nk.y+6*s0,1.25)}:P('hip');
+    return{hd,nk,ch,hp,ha,hb,s:s0,ph:pi*1.7,noHead:isOff(pi,'head'),noChest:isOff(pi,'chest'),noA:isOff(pi,'handA'),noB:isOff(pi,'handB'),wh:mk(),whr:mk(),wc:mk(),wa:mk(),wb:mk(),wcl:mk(),wbob:mk()}});
   const own=new Float32Array(np);
   for(let n=0;n<N;n++){const x=GL.rest[n*2]*ar,y=GL.rest[n*2+1];
     // which person does this point belong to? (soft split by distance to each body's centre line)
     let tot=0;people.forEach((p,i)=>{const span=Math.max(p.s,p.hp.y-p.nk.y),ty=clamp((y-p.nk.y)/span,0,1),xs=p.nk.x+(p.hp.x-p.nk.x)*ty,dy=y<p.hd.y-p.s?(p.hd.y-p.s-y):0;
       const d=Math.hypot(x-xs,dy);own[i]=np===1?1:Math.exp(-((d/(2.2*p.s))**2))+1e-6;tot+=own[i]});
     people.forEach((p,i)=>{const o=own[i]/tot,{s,hd,nk,ch,hp,ha,hb}=p,span=Math.max(s,hp.y-nk.y),dh=Math.hypot(x-hd.x,y-hd.y);
-      const wh=ss(2.8*s,1.1*s,dh)*ss(nk.y+.5*s,nk.y-.3*s,y);p.wh[n]=wh*o;p.whr[n]=wh*ss(.8*s,2.2*s,dh)*o;
-      const wa=ss(1.4*s,.35*s,Math.hypot(x-ha.x,y-ha.y)),wb=ss(1.4*s,.35*s,Math.hypot(x-hb.x,y-hb.y)),wH=Math.max(wa,wb);p.wa[n]=wa*o;p.wb[n]=wb*o;
-      p.wc[n]=Math.exp(-((Math.hypot(x-ch.x,y-ch.y)/(2.1*s))**2))*(1-wh)*(1-wH)*o;
+      const wh=p.noHead?0:ss(2.8*s,1.1*s,dh)*ss(nk.y+.5*s,nk.y-.3*s,y);p.wh[n]=wh*o;p.whr[n]=wh*ss(.8*s,2.2*s,dh)*o;
+      const wa=p.noA?0:ss(1.4*s,.35*s,Math.hypot(x-ha.x,y-ha.y)),wb=p.noB?0:ss(1.4*s,.35*s,Math.hypot(x-hb.x,y-hb.y)),wH=Math.max(wa,wb);p.wa[n]=wa*o;p.wb[n]=wb*o;
+      p.wc[n]=p.noChest?0:Math.exp(-((Math.hypot(x-ch.x,y-ch.y)/(2.1*s))**2))*(1-wh)*(1-wH)*o;
       const ty=clamp((y-nk.y)/span,0,1),xs=nk.x+(hp.x-nk.x)*ty,e=ss(1.1*s,2.8*s,Math.abs(x-xs)),fy=ss(nk.y,hp.y+1.5*s,y);
       p.wcl[n]=clamp(e*fy+.8*ss(hp.y+.5*s,hp.y+5*s,y),0,1)*(1-wH)*(1-wh)*o;
       p.wbob[n]=(1-ss(hp.y,hp.y+6*s,y))*o})}
@@ -529,7 +535,7 @@ function placePins(f){
   const box=$('pins');box.hidden=!S.editPins;if(!S.editPins)return;f=f||frame();const rigs=f.rigs||[PH_RIG],multi=rigs.length>1;
   const sig=rigs.length+'';if(box.dataset.sig!==sig){box.dataset.sig=sig;box.innerHTML=rigs.map((_,i)=>Object.entries(PINS).map(([k,l])=>`<div class="pin${i?' p2':''}" data-pin="${i}:${k}">${l}${multi?i+1:''}</div>`).join('')).join('')}
   const rc=cv.getBoundingClientRect(),sr=stage.getBoundingClientRect(),k=Math.min(rc.width/f.W,rc.height/f.H),ox=rc.left-sr.left+(rc.width-f.W*k)/2,oy=rc.top-sr.top+(rc.height-f.H*k)/2;
-  box.querySelectorAll('.pin').forEach(el=>{const[i,key]=el.dataset.pin.split(':'),p=rigs[+i]&&rigs[+i][key];if(!p)return;const u=S.flip?1-p[0]:p[0];el.style.left=(ox+(f.X+u*f.cw)*k)+'px';el.style.top=(oy+(f.Y+p[1]*f.ch)*k)+'px'});
+  box.querySelectorAll('.pin').forEach(el=>{const[i,key]=el.dataset.pin.split(':'),p=rigs[+i]&&rigs[+i][key];if(!p)return;el.classList.toggle('off',!!(S.off||{})[i+':'+key]);const u=S.flip?1-p[0]:p[0];el.style.left=(ox+(f.X+u*f.cw)*k)+'px';el.style.top=(oy+(f.Y+p[1]*f.ch)*k)+'px'});
 }
 let q=0;function queue(){if(q)return;q=requestAnimationFrame(()=>{q=0;liveUpdate();render();save()})}
 
@@ -545,7 +551,7 @@ function sync(){
   $('hint').hidden=!!userImg;
   $('o-liveAmt').textContent=Math.round(S.liveAmt*100)+'%';
   $('rigNote').textContent='Points: H head, N neck, C chest, P hips, L and R hands. '+((+S.people||1)>1&&userImg?'Numbers show which person (1 is leftmost). ':'')+(!userImg?'Set for the sample.':S.rigSrc==='pose'?'Found by pose detection.':S.rigSrc==='manual'?'Adjusted by you.':'Placed by shape.');
-  placePins();
+  renderToggles();placePins();
 }
 $('sws').innerHTML=Object.entries(TH).map(([k,t])=>`<button type="button" class="sw" data-t="${k}" aria-label="${k} theme" title="${k}" style="background:linear-gradient(135deg,${t.a} 0 50%,${t.b} 50%)"></button>`).join('');
 document.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('input',()=>{const k=el.dataset.k;S[k]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;sync();queue()}));
@@ -560,7 +566,7 @@ const pick=()=>$('file').click();$('upBtn').addEventListener('click',pick);$('up
 const status=m=>$('status').textContent=m;
 function loadFile(f){if(!f||!/^image\//.test(f.type)){status('That file isn’t an image.');return}
   if(busy){status('Hang on, still removing the last background.');return}
-  useBlob(f).then(ok=>{if(!ok)return;curBlob=f;origBlob=null;S.rigs=autoRigs(userImg,trim,+S.people||1);S.rigSrc='shape';GL.wKey=null;dirty=true;sync();if(S.live)detectPose();DB.put('img',f).catch(()=>{});DB.put('orig',null).catch(()=>{});
+  useBlob(f).then(ok=>{if(!ok)return;curBlob=f;origBlob=null;S.rigs=autoRigs(userImg,trim,+S.people||1);S.rigSrc='shape';S.off={};GL.wKey=null;dirty=true;sync();if(S.live)detectPose();DB.put('img',f).catch(()=>{});DB.put('orig',null).catch(()=>{});
     const bg=hasBackground(userImg);bgUI(bg);
     if(bg&&S.autoBg)removeBg();
     else status(bg?'This image has a background. Tap Remove background to cut the character out.':'Render loaded. Drag it on the card to place it.')})}
@@ -704,7 +710,12 @@ async function exportVideo(){
   if(ext!=='mp4')status('Saved '+fn+'. This browser can only make WebM. TikTok wants MP4, so export from Chrome or Safari, or convert the file.');
 }
 $('expVid').addEventListener('click',exportVideo);
-$('peopleSeg').addEventListener('click',e=>{if(!e.target.closest('button'))return;if(userImg){S.rigs=autoRigs(userImg,trim,+S.people||1);S.rigSrc='shape';GL.wKey=null;dirty=true;sync();queue();if(S.live||S.editPins)detectPose()}else status('Add an image with more than one person first. The sample has one.')});
+const TOG={head:'Head',chest:'Chest',hip:'Hips',handA:'Left hand',handB:'Right hand'};
+function renderToggles(){const f=frame(),n=(f.rigs||[PH_RIG]).length,off=S.off||{},box=$('ptog');
+  box.innerHTML='<div class="who">Points to use (neck always stays). Untick any that aren’t in the picture.</div>'+Array.from({length:n},(_,i)=>`<div>${n>1?`<div class="who">Person ${i+1}</div>`:''}<div class="chips">${Object.entries(TOG).map(([k,l])=>`<label class="chip"><input type="checkbox" data-pt="${i}:${k}"${off[i+':'+k]?'':' checked'}>${l}</label>`).join('')}</div></div>`).join('')}
+$('ptog').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.pt;if(!k)return;const off={...(S.off||{})};if(e.target.checked)delete off[k];else off[k]=true;S.off=off;GL.wKey=null;dirty=true;placePins();queue();
+  status(e.target.checked?'Point back on.':'Point removed. That part won’t move on its own now.')});
+$('peopleSeg').addEventListener('click',e=>{if(!e.target.closest('button'))return;if(userImg){S.rigs=autoRigs(userImg,trim,+S.people||1);S.rigSrc='shape';S.off={};GL.wKey=null;dirty=true;sync();queue();if(S.live||S.editPins)detectPose()}else status('Add an image with more than one person first. The sample has one.')});
 $('detect').addEventListener('click',()=>{if(!userImg){status('Add a character image first. The sample already has its points.');return}detectPose()});
 $('resetPins').addEventListener('click',()=>{if(userImg){S.rigs=autoRigs(userImg,trim,+S.people||1);S.rigSrc='shape'}else S.rigsPh=null;GL.wKey=null;dirty=true;sync();queue();status('Points reset.')});
 let pinDrag=null;
