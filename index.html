@@ -143,7 +143,8 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
         <div class="row"><label class="l" for="mHands">Hands</label><input type="range" id="mHands" data-k="mHands" min="0" max="2" step="0.05"></div>
         <div class="row"><label class="l" for="mCloth">Hair &amp; cloth</label><input type="range" id="mCloth" data-k="mCloth" min="0" max="2" step="0.05"></div>
       </div>
-      <div class="row"><label class="l">Loop length</label><div class="seg" data-seg="loopLen"><button type="button" data-v="6">6 s</button><button type="button" data-v="8">8 s</button><button type="button" data-v="10">10 s</button></div></div>
+      <div class="row"><label class="l" for="speed">Speed <output id="o-speed"></output></label><input type="range" id="speed" data-k="speed" min="0.25" max="3" step="0.05"></div>
+      <div class="row"><label class="l">Loop length <output id="o-len"></output></label><div class="seg" data-seg="loopLen"><button type="button" data-v="6">6 s</button><button type="button" data-v="8">8 s</button><button type="button" data-v="10">10 s</button></div></div>
       <button class="btn go" id="expVid" type="button" style="width:100%;justify-content:center">Export video loop</button>
     </section>
 
@@ -212,7 +213,7 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
 {
 const TH={tempest:{bg:'#120716',a:'#ff2f6d',b:'#7a3cff',ink:'#fff4f8'},voltage:{bg:'#110c03',a:'#ffc629',b:'#ff6a00',ink:'#fff8e6'},neon:{bg:'#04071a',a:'#1fe3ff',b:'#b04dff',ink:'#eefcff'},jade:{bg:'#04120f',a:'#28d9a6',b:'#e9c46a',ink:'#effff9'},crimson:{bg:'#0c0405',a:'#e3241f',b:'#f4efe4',ink:'#fff5f2'},frost:{bg:'#050b18',a:'#79c4ff',b:'#dfeeff',ink:'#f3f9ff'},eclipse:{bg:'#0a0a0a',a:'#ff7b29',b:'#3b6bff',ink:'#fff3ea'}};
 const FONTS={brush:{fam:'Permanent Marker',w:400,up:true,skew:-.1},elegant:{fam:'Cinzel',w:700,up:false,skew:0},block:{fam:'Anton',w:400,up:true,skew:0},pixel:{fam:'Silkscreen',w:700,up:true,skew:0}};
-const DEF={live:false,editPins:false,liveAmt:1,mBreath:1,mHead:1,mHands:1,mCloth:1,loopLen:'8',people:'1',off:{},rigs:null,rigsPh:null,rigSrc:'shape',autoBg:false,iconTint:true,iconMethod:'flat',name:'Nova Vex',sub:'Riftbreaker of the Lower City',font:'brush',subStyle:'plain',side:'left',stack:true,showNum:true,numLabel:'Bounty',num:'4,200,000,000',theme:'tempest',ca:null,cb:null,backdrop:'moon',energy:'ribbons',particles:'embers',role:'duelist',aspect:'16:9',scale:1,ox:0,oy:0,flip:false,seed:7,fx:{glow:true,glitch:true,grain:true,scan:false,vig:true,bars:false,icons:true,echo:true}};
+const DEF={live:false,editPins:false,liveAmt:1,mBreath:1,mHead:1,mHands:1,mCloth:1,loopLen:'8',speed:1,people:'1',off:{},rigs:null,rigsPh:null,rigSrc:'shape',autoBg:false,iconTint:true,iconMethod:'flat',name:'Nova Vex',sub:'Riftbreaker of the Lower City',font:'brush',subStyle:'plain',side:'left',stack:true,showNum:true,numLabel:'Bounty',num:'4,200,000,000',theme:'tempest',ca:null,cb:null,backdrop:'moon',energy:'ribbons',particles:'embers',role:'duelist',aspect:'16:9',scale:1,ox:0,oy:0,flip:false,seed:7,fx:{glow:true,glitch:true,grain:true,scan:false,vig:true,bars:false,icons:true,echo:true}};
 let S=JSON.parse(JSON.stringify(DEF));
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
@@ -364,7 +365,8 @@ function render(){if(S.live&&liveRaf){dirty=true;return}renderStatic()}
 
 // ---------- live motion: rig, mesh warp, loop ----------
 let liveRaf=0,liveT0=0,lastTick=0,dirty=true,layers=null,recording=null,detecting=false,triedDetect=null;
-const loopLen=()=>+S.loopLen||8;
+// Speed changes how long one motion cycle (T) takes. The exported loop (Le) is a whole number of cycles so it stays seamless.
+function timing(){const L=+S.loopLen||8,sp=clamp(+S.speed||1,.25,3),T=L/sp,n=Math.max(1,Math.round(sp));return{T,Le:n*T}}
 const GL={pad:.12,GX:40,GY:60};
 function glSetup(){
   if(GL.gl!==undefined)return!!GL.gl&&!GL.lost;
@@ -466,7 +468,7 @@ function drawLive(t,L){
 function liveTick(now){
   liveRaf=requestAnimationFrame(liveTick);if(document.hidden&&!recording)return;
   if(!recording&&now-lastTick<31)return;lastTick=now;
-  const L=loopLen();drawLive(((now-liveT0)/1000)%L,L);
+  const{T,Le}=timing(),t=((now-liveT0)/1000)%Le;drawLive(t%T,T);
 }
 function liveUpdate(){
   if(S.live&&!liveRaf){
@@ -549,6 +551,7 @@ function sync(){
   $('ca').value=S.ca||TH[S.theme].a;$('cb').value=S.cb||TH[S.theme].b;$('o-scale').textContent=Math.round(S.scale*100)+'%';
   const P=S.aspect==='9:16';stage.style.setProperty('--ar',P?'9/16':'16/9');if(cv.width!==(P?1080:1920)){cv.width=P?1080:1920;cv.height=P?1920:1080}
   $('hint').hidden=!!userImg;
+  {const{Le}=timing(),L=+S.loopLen||8;$('o-speed').textContent=(+S.speed||1).toFixed(2)+'×';$('o-len').textContent=Math.abs(Le-L)<.05?'':'video will be '+(Math.round(Le*10)/10)+' s to loop cleanly'}
   $('o-liveAmt').textContent=Math.round(S.liveAmt*100)+'%';
   $('rigNote').textContent='Points: H head, N neck, C chest, P hips, L and R hands. '+((+S.people||1)>1&&userImg?'Numbers show which person (1 is leftmost). ':'')+(!userImg?'Set for the sample.':S.rigSrc==='pose'?'Found by pose detection.':S.rigSrc==='manual'?'Adjusted by you.':'Placed by shape.');
   renderToggles();placePins();
@@ -663,7 +666,7 @@ $('exp').addEventListener('click',()=>{
 });
 // Frame-by-frame encode (exact 30 fps, seamless loop, independent of device speed). Falls back to live recording.
 const MUX='https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs';
-async function encodeMP4(L){
+async function encodeMP4(L,T){
   const M=await import(MUX),fps=30,W=cv.width,H=cv.height,frames=Math.round(L*fps);
   let codec=null;for(const c of['avc1.640028','avc1.4d0028','avc1.42003e']){try{const r=await VideoEncoder.isConfigSupported({codec:c,width:W,height:H,bitrate:12e6,framerate:fps});if(r.supported){codec=c;break}}catch(e){}}
   if(!codec)throw new Error('no H.264 encoder');
@@ -671,7 +674,7 @@ async function encodeMP4(L){
   let err=null;const enc=new VideoEncoder({output:(ch,meta)=>muxer.addVideoChunk(ch,meta),error:e=>{err=e}});
   enc.configure({codec,width:W,height:H,bitrate:12e6,framerate:fps});
   for(let i=0;i<frames;i++){
-    if(err)throw err;drawLive(i/fps,L);
+    if(err)throw err;drawLive((i/fps)%T,T);
     const fr=new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});enc.encode(fr,{keyFrame:i%60===0});fr.close();
     while(enc.encodeQueueSize>6)await new Promise(r=>setTimeout(r,4));
     if(i%3===0){meter(i/frames);status(`Rendering video ${Math.round(i/frames*100)}%`);await new Promise(r=>setTimeout(r,0))}
@@ -694,11 +697,11 @@ async function recordRealtime(L){
 async function exportVideo(){
   if(recording)return;
   if(!S.live){S.live=true;sync();liveUpdate()}if(!liveRaf)return;
-  const L=loopLen();recording=true;$('expVid').disabled=true;$('exp').disabled=true;
+  const{T,Le:L}=timing();recording=true;$('expVid').disabled=true;$('exp').disabled=true;
   cancelAnimationFrame(liveRaf);liveRaf=0;dirty=true;
   let blob=null;
   try{
-    if(typeof VideoEncoder!=='undefined'&&typeof VideoFrame!=='undefined'){try{status('Preparing video…');blob=await encodeMP4(L)}catch(e){blob=null}}
+    if(typeof VideoEncoder!=='undefined'&&typeof VideoFrame!=='undefined'){try{status('Preparing video…');blob=await encodeMP4(L,T)}catch(e){blob=null}}
     if(!blob)blob=await recordRealtime(L);
   }catch(e){status('Couldn’t make the video: '+((e&&e.message)||'unknown error')+'.')}
   if(liveRaf){cancelAnimationFrame(liveRaf);liveRaf=0}
