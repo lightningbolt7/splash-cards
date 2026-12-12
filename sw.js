@@ -1,5 +1,5 @@
 // Bump VERSION whenever you change any file, so phones pick up the update.
-const VERSION = 'splash-v7';
+const VERSION = 'splash-v8';
 const FILES = [
   './',
   './index.html',

@@ -109,6 +109,7 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
   <div class="preview">
     <div class="stage" id="stage"><canvas id="cv" width="1920" height="1080"></canvas><div class="pins" id="pins" hidden></div><div class="hint" id="hint">Sample silhouette · add an image</div></div>
     <div class="status" id="status">Drag the character to move it. Export saves at full size.</div>
+    <button class="btn go" id="saveReady" type="button" hidden style="width:100%;justify-content:center;margin-top:8px">Save</button>
   </div>
 
   <div class="rail">
@@ -653,11 +654,23 @@ const end=()=>{drag=null;stage.classList.remove('drag')};stage.addEventListener(
 
 const touch=matchMedia('(pointer:coarse)').matches;
 function fileName(){return((S.name||'card').trim().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'card')+'-splash.png'}
+// Phones only allow the share sheet right after a tap. Rendering a video takes longer than that,
+// so when the tap has expired we show a Save button and share from that tap instead.
+let pendingShare=null;
+async function shareNow(file,fn,hint){
+  try{await navigator.share({files:[file],title:fn});status('Shared '+fn+'. '+hint);return true}
+  catch(e){if(e&&e.name==='AbortError'){status('Share cancelled. Tap Save to try again.');return false}
+    if(e&&e.name==='NotAllowedError')return null;status('Couldn’t share: '+(e&&e.message||'unknown error'));return false}
+}
+function offerSave(file,fn,hint,label){pendingShare={file,fn,hint};const b=$('saveReady');b.textContent=label;b.hidden=false;status('Ready. Tap '+label+' to keep it.')}
+$('saveReady').addEventListener('click',async()=>{if(!pendingShare)return;const{file,fn,hint}=pendingShare;if(await shareNow(file,fn,hint)){pendingShare=null;$('saveReady').hidden=true}});
 async function deliver(b,fn,type,hint){
-  const file=new File([b],fn,{type});
+  const file=new File([b],fn,{type});$('saveReady').hidden=true;pendingShare=null;
   if(touch&&navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],title:fn});status('Shared '+fn+'. '+hint)}
-    catch(e){status(e&&e.name==='AbortError'?'Share cancelled.':'Couldn’t share: '+(e&&e.message||'unknown error'))}
+    const label=type.startsWith('video')?'Save video':'Save image';
+    const ua=navigator.userActivation;
+    if(ua&&!ua.isActive){offerSave(file,fn,hint,label);return}
+    const r=await shareNow(file,fn,hint);if(r===null)offerSave(file,fn,hint,label);
     return}
   const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),8000);status('Saved '+fn);
 }
