@@ -126,6 +126,7 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
       <h2>Character</h2>
       <div class="row"><button class="btn" id="upBtn2" type="button" style="width:100%;justify-content:center">Choose image…</button>
         <div class="bgrow"><button class="btn" id="rmBg" type="button" disabled>Remove background</button><button class="btn" id="undoBg" type="button" hidden>Undo</button></div>
+        <button class="btn" id="saveCut" type="button" disabled style="width:100%;justify-content:center">Save cutout (PNG)</button>
         <div class="meter" id="meter" hidden><i id="meterBar"></i></div>
         <div class="chips"><label class="chip"><input type="checkbox" id="autoBg" data-k="autoBg">Remove automatically on upload</label></div>
         <p class="tip">Runs on your device. The first use downloads a ~45 MB model, then it's cached.</p></div>
@@ -615,7 +616,7 @@ function loadFile(f){if(!f||!/^image\//.test(f.type)){status('That file isn’t 
 // ---- background removal ----
 let curBlob=null,origBlob=null,busy=false,worker=null;
 function hasBackground(img){const m=Math.min(1,160/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*m)),h=Math.max(1,Math.round(img.height*m));const t=document.createElement('canvas');t.width=w;t.height=h;const g=t.getContext('2d');g.drawImage(img,0,0,w,h);const d=g.getImageData(0,0,w,h).data;let clear=0;for(let i=3;i<d.length;i+=4)if(d[i]<250)clear++;return clear/(w*h)<.02}
-function bgUI(hot){$('rmBg').disabled=!userImg||busy;$('rmBg').classList.toggle('hot',!!hot&&!busy);$('undoBg').hidden=!origBlob||busy;$('upBtn').disabled=$('upBtn2').disabled=busy}
+function bgUI(hot){$('rmBg').disabled=!userImg||busy;$('saveCut').disabled=!userImg||busy;$('rmBg').classList.toggle('hot',!!hot&&!busy);$('undoBg').hidden=!origBlob||busy;$('upBtn').disabled=$('upBtn2').disabled=busy}
 function meter(f){$('meter').hidden=f==null;if(f!=null)$('meterBar').style.width=Math.round(f*100)+'%'}
 function getWorker(){if(!worker){worker=new Worker('bg-worker.js',{type:'module'})}return worker}
 function toBlobP(c){return new Promise(ok=>c.toBlob(ok,'image/png'))}
@@ -642,6 +643,11 @@ function removeBg(){
   .catch(e=>{busy=false;bgUI(true);iconUI();status(e.message+'.')});
 }
 $('rmBg').addEventListener('click',removeBg);
+// save the character image on its own (with the background removed, if you removed it)
+$('saveCut').addEventListener('click',async()=>{if(!userImg||!curBlob)return;
+  const fn=((S.name||'character').trim().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'character')+'-cutout.png';
+  let b=curBlob;if(b.type!=='image/png'){const c=document.createElement('canvas');c.width=userImg.naturalWidth||userImg.width;c.height=userImg.naturalHeight||userImg.height;c.getContext('2d').drawImage(userImg,0,0);b=await toBlobP(c)}
+  if(!b){status('Couldn’t build the PNG.');return}deliver(b,fn,'image/png','Pick Save Image to keep it in Photos.')});
 $('undoBg').addEventListener('click',()=>{if(!origBlob||busy)return;curBlob=origBlob;origBlob=null;useBlob(curBlob,true).then(()=>{DB.put('img',curBlob).catch(()=>{});DB.put('orig',null).catch(()=>{});bgUI(hasBackground(userImg));status('Original image restored.')})});
 
 $('file').addEventListener('change',e=>loadFile(e.target.files[0]));
@@ -791,7 +797,7 @@ $('inst').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone)$('iosTip').hidden=false;
 // Bump APP_VERSION together with VERSION in sw.js on every release.
-const APP_VERSION='v11',APP_DATE='Dec 12, 2026';
+const APP_VERSION='v12',APP_DATE='Dec 12, 2026';
 $('verTag').textContent=APP_VERSION;$('verFoot').textContent=`Version ${APP_VERSION} (${APP_DATE}).`;
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
   const hadController=!!navigator.serviceWorker.controller;
