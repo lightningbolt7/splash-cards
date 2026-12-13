@@ -1,5 +1,5 @@
 // Bump VERSION (and APP_VERSION in index.html) whenever you change any file, so phones pick up the update.
-const VERSION = 'splash-v12';
+const VERSION = 'splash-v13';
 const FILES = [
   './',
   './index.html',

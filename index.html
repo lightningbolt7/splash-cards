@@ -157,6 +157,9 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
       <div class="row"><label class="l" for="speed">Speed <output id="o-speed"></output></label><input type="range" id="speed" data-k="speed" min="0.25" max="3" step="0.05"></div>
       <div class="row"><label class="l">Loop length <output id="o-len"></output></label><div class="seg" data-seg="loopLen"><button type="button" data-v="6">6 s</button><button type="button" data-v="8">8 s</button><button type="button" data-v="10">10 s</button></div></div>
       <button class="btn go" id="expVid" type="button" style="width:100%;justify-content:center">Export video loop</button>
+      <div class="row" style="margin-top:14px"><label class="l">Character-only video background</label><div class="seg" data-seg="cutBg"><button type="button" data-v="green">Green screen</button><button type="button" data-v="blue">Blue</button><button type="button" data-v="black">Black</button></div></div>
+      <button class="btn" id="expChar" type="button" style="width:100%;justify-content:center">Export character video</button>
+      <p class="tip" style="margin-top:6px">Just the moving character, no card. Use chroma key in CapCut or your editor to drop the background.</p>
     </section>
 
     <section class="panel">
@@ -225,7 +228,7 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
 {
 const TH={tempest:{bg:'#120716',a:'#ff2f6d',b:'#7a3cff',ink:'#fff4f8'},voltage:{bg:'#110c03',a:'#ffc629',b:'#ff6a00',ink:'#fff8e6'},neon:{bg:'#04071a',a:'#1fe3ff',b:'#b04dff',ink:'#eefcff'},jade:{bg:'#04120f',a:'#28d9a6',b:'#e9c46a',ink:'#effff9'},crimson:{bg:'#0c0405',a:'#e3241f',b:'#f4efe4',ink:'#fff5f2'},frost:{bg:'#050b18',a:'#79c4ff',b:'#dfeeff',ink:'#f3f9ff'},eclipse:{bg:'#0a0a0a',a:'#ff7b29',b:'#3b6bff',ink:'#fff3ea'}};
 const FONTS={brush:{fam:'Permanent Marker',w:400,up:true,skew:-.1},elegant:{fam:'Cinzel',w:700,up:false,skew:0},block:{fam:'Anton',w:400,up:true,skew:0},pixel:{fam:'Silkscreen',w:700,up:true,skew:0}};
-const DEF={live:false,editPins:false,liveAmt:1,mBreath:1,mHead:1,mHands:1,mCloth:1,loopLen:'8',speed:1,people:'1',off:{},rigs:null,rigsPh:null,rigSrc:'shape',autoBg:false,iconTint:true,iconMethod:'flat',name:'Nova Vex',sub:'Riftbreaker of the Lower City',font:'brush',subStyle:'plain',side:'left',stack:true,showNum:true,numLabel:'Bounty',num:'4,200,000,000',theme:'tempest',ca:null,cb:null,backdrop:'moon',energy:'ribbons',particles:'embers',role:'duelist',aspect:'16:9',scale:1,ox:0,oy:0,flip:false,seed:7,fx:{glow:true,glitch:true,grain:true,scan:false,vig:true,bars:false,icons:true,echo:true}};
+const DEF={live:false,editPins:false,liveAmt:1,mBreath:1,mHead:1,mHands:1,mCloth:1,loopLen:'8',speed:1,cutBg:'green',people:'1',off:{},rigs:null,rigsPh:null,rigSrc:'shape',autoBg:false,iconTint:true,iconMethod:'flat',name:'Nova Vex',sub:'Riftbreaker of the Lower City',font:'brush',subStyle:'plain',side:'left',stack:true,showNum:true,numLabel:'Bounty',num:'4,200,000,000',theme:'tempest',ca:null,cb:null,backdrop:'moon',energy:'ribbons',particles:'embers',role:'duelist',aspect:'16:9',scale:1,ox:0,oy:0,flip:false,seed:7,fx:{glow:true,glitch:true,grain:true,scan:false,vig:true,bars:false,icons:true,echo:true}};
 let S=JSON.parse(JSON.stringify(DEF));
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
@@ -723,53 +726,82 @@ $('exp').addEventListener('click',()=>{
 });
 // Frame-by-frame encode (exact 30 fps, seamless loop, independent of device speed). Falls back to live recording.
 const MUX='https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs';
-async function encodeMP4(L,T){
-  const M=await import(MUX),fps=30,W=cv.width,H=cv.height,frames=Math.round(L*fps);
+// Encode any canvas frame by frame: draw(t) paints frame at time t. Exact 30 fps, seamless loop.
+async function encodeH264(canvas,draw,L,T){
+  const M=await import(MUX),fps=30,W=canvas.width,H=canvas.height,frames=Math.round(L*fps);
   let codec=null;for(const c of['avc1.640028','avc1.4d0028','avc1.42003e']){try{const r=await VideoEncoder.isConfigSupported({codec:c,width:W,height:H,bitrate:12e6,framerate:fps});if(r.supported){codec=c;break}}catch(e){}}
   if(!codec)throw new Error('no H.264 encoder');
   const muxer=new M.Muxer({target:new M.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H,frameRate:fps},fastStart:'in-memory'});
   let err=null;const enc=new VideoEncoder({output:(ch,meta)=>muxer.addVideoChunk(ch,meta),error:e=>{err=e}});
   enc.configure({codec,width:W,height:H,bitrate:12e6,framerate:fps});
   for(let i=0;i<frames;i++){
-    if(err)throw err;drawLive((i/fps)%T,T);
-    const fr=new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});enc.encode(fr,{keyFrame:i%60===0});fr.close();
+    if(err)throw err;draw((i/fps)%T);
+    const fr=new VideoFrame(canvas,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});enc.encode(fr,{keyFrame:i%60===0});fr.close();
     while(enc.encodeQueueSize>6)await new Promise(r=>setTimeout(r,4));
     if(i%3===0){meter(i/frames);status(`Rendering video ${Math.round(i/frames*100)}%`);await new Promise(r=>setTimeout(r,0))}
   }
   await enc.flush();if(err)throw err;enc.close();muxer.finalize();
   return new Blob([muxer.target.buffer],{type:'video/mp4'});
 }
-async function recordRealtime(L){
-  if(typeof MediaRecorder==='undefined'||!cv.captureStream)throw new Error('This browser can’t record video. Try Chrome or Safari');
+// Fallback: play it in real time and record the canvas.
+async function recordCanvas(canvas,draw,L,T){
+  if(typeof MediaRecorder==='undefined'||!canvas.captureStream)throw new Error('This browser can’t record video. Try Chrome or Safari');
   const types=['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
   const type=types.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
-  const stream=cv.captureStream(30),chunks=[];let rec;
+  const stream=canvas.captureStream(30),chunks=[];let rec;
   try{rec=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:12e6}:{videoBitsPerSecond:12e6})}catch(e){stream.getTracks().forEach(t=>t.stop());throw e}
   rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};const stopped=new Promise(ok=>rec.onstop=ok);
-  liveRaf=requestAnimationFrame(liveTick);liveT0=performance.now();rec.start(250);
-  const tk=setInterval(()=>{const sec=Math.min(L,(performance.now()-liveT0)/1000);meter(sec/L);status(`Recording ${sec.toFixed(1)} / ${L} s. Keep this screen open.`)},200);
-  await new Promise(r=>setTimeout(r,L*1000+150));rec.stop();await stopped;clearInterval(tk);stream.getTracks().forEach(t=>t.stop());
+  const t0=performance.now();let raf=0;const loop=now=>{raf=requestAnimationFrame(loop);draw(((now-t0)/1000)%T)};raf=requestAnimationFrame(loop);rec.start(250);
+  const tk=setInterval(()=>{const sec=Math.min(L,(performance.now()-t0)/1000);meter(sec/L);status(`Recording ${sec.toFixed(1)} / ${L} s. Keep this screen open.`)},200);
+  await new Promise(r=>setTimeout(r,L*1000+150));rec.stop();await stopped;cancelAnimationFrame(raf);clearInterval(tk);stream.getTracks().forEach(t=>t.stop());
   return new Blob(chunks,{type:(type||'video/webm').split(';')[0]});
+}
+async function makeVideo(canvas,draw,L,T){
+  let blob=null;
+  if(typeof VideoEncoder!=='undefined'&&typeof VideoFrame!=='undefined'){try{status('Preparing video…');blob=await encodeH264(canvas,draw,L,T)}catch(e){blob=null}}
+  if(!blob)blob=await recordCanvas(canvas,draw,L,T);
+  return blob;
+}
+function setExporting(on){$('expVid').disabled=on;$('exp').disabled=on;$('expChar').disabled=on}
+async function finishVideo(blob,suffix){
+  if(!blob)return;
+  if(!blob.size){status('The video came out empty. Try again with this screen in front.');return}
+  const ext=blob.type.includes('mp4')?'mp4':'webm',fn=fileName().replace(/-splash\.png$/,suffix+'.'+ext);
+  await deliver(blob,fn,blob.type,'Pick Save Video to keep it in Photos.');
+  if(ext!=='mp4')status('Saved '+fn+'. This browser can only make WebM. TikTok wants MP4, so export from Chrome or Safari, or convert the file.');
 }
 async function exportVideo(){
   if(recording)return;
   if(!S.live){S.live=true;sync();liveUpdate()}if(!liveRaf)return;
-  const{T,Le:L}=timing();recording=true;$('expVid').disabled=true;$('exp').disabled=true;
+  const{T,Le:L}=timing();recording=true;setExporting(true);
   cancelAnimationFrame(liveRaf);liveRaf=0;fullRes=true;setRes();dirty=true;
   let blob=null;
-  try{
-    if(typeof VideoEncoder!=='undefined'&&typeof VideoFrame!=='undefined'){try{status('Preparing video…');blob=await encodeMP4(L,T)}catch(e){blob=null}}
-    if(!blob)blob=await recordRealtime(L);
-  }catch(e){status('Couldn’t make the video: '+((e&&e.message)||'unknown error')+'.')}
-  if(liveRaf){cancelAnimationFrame(liveRaf);liveRaf=0}
-  fullRes=false;setRes();dirty=true;recording=null;meter(null);$('expVid').disabled=false;$('exp').disabled=false;liveT0=performance.now();liveRaf=requestAnimationFrame(liveTick);
-  if(!blob)return;
-  if(!blob.size){status('The video came out empty. Try again with this screen in front.');return}
-  const ext=blob.type.includes('mp4')?'mp4':'webm',fn=fileName().replace(/-splash\.png$/,'-live.'+ext);
-  await deliver(blob,fn,blob.type,'Pick Save Video to keep it in Photos.');
-  if(ext!=='mp4')status('Saved '+fn+'. This browser can only make WebM. TikTok wants MP4, so export from Chrome or Safari, or convert the file.');
+  try{blob=await makeVideo(cv,t=>drawLive(t,T),L,T)}catch(e){status('Couldn’t make the video: '+((e&&e.message)||'unknown error')+'.')}
+  fullRes=false;setRes();dirty=true;recording=null;meter(null);setExporting(false);liveT0=performance.now();liveRaf=requestAnimationFrame(liveTick);
+  await finishVideo(blob,'-live');
 }
 $('expVid').addEventListener('click',exportVideo);
+$('expChar').addEventListener('click',exportCharVideo);
+// Character on its own, moving, on a flat colour you can key out in CapCut or any editor.
+const CUT_BG={green:'#00b140',blue:'#0047bb',black:'#000000'};
+async function exportCharVideo(){
+  if(recording)return;
+  if(!glSetup()){status('Character video needs WebGL, which is turned off in this browser.');return}
+  const f0=frame();if(userImg)ensureRig();const f=frame();if(!f.rigs){status('Add the motion points first.');return}
+  const p=GL.pad,ar=f.tr.sw/f.tr.sh;let W=ar>=1?1600:1600*ar,H=ar>=1?1600/ar:1600;
+  while(Math.ceil(W/16)*Math.ceil(H/16)>8000){W*=.95;H*=.95}
+  W=Math.max(2,Math.round(W/2)*2);H=Math.max(2,Math.round(H/2)*2);
+  const oc=document.createElement('canvas');oc.width=W;oc.height=H;const g=oc.getContext('2d'),fc={...f,cw:W/(1+2*p),ch:H/(1+2*p)},bg=CUT_BG[S.cutBg]||CUT_BG.green;
+  const{T,Le:L}=timing();
+  const draw=t=>{const m=glDraw(fc,t,T);g.setTransform(1,0,0,1,0,0);g.fillStyle=bg;g.fillRect(0,0,W,H);if(S.flip){g.translate(W,0);g.scale(-1,1)}g.drawImage(m,0,0,W,H);g.setTransform(1,0,0,1,0,0)};
+  recording=true;setExporting(true);const wasLive=!!liveRaf;if(liveRaf){cancelAnimationFrame(liveRaf);liveRaf=0}
+  let blob=null;
+  try{blob=await makeVideo(oc,draw,L,T)}catch(e){status('Couldn’t make the video: '+((e&&e.message)||'unknown error')+'.')}
+  recording=null;meter(null);setExporting(false);GL.cv.width=GL.cv.width;dirty=true;
+  if(wasLive){liveT0=performance.now();liveRaf=requestAnimationFrame(liveTick)}else render();
+  await finishVideo(blob,'-character');
+}
+
 const TOG={head:'Head',chest:'Chest',hip:'Hips',handA:'Left hand',handB:'Right hand'};
 function renderToggles(){const f=frame(),n=(f.rigs||[PH_RIG]).length,off=S.off||{},box=$('ptog');
   box.innerHTML='<div class="who">Points to use (neck always stays). Untick any that aren’t in the picture.</div>'+Array.from({length:n},(_,i)=>`<div>${n>1?`<div class="who">Person ${i+1}</div>`:''}<div class="chips">${Object.entries(TOG).map(([k,l])=>`<label class="chip"><input type="checkbox" data-pt="${i}:${k}"${off[i+':'+k]?'':' checked'}>${l}</label>`).join('')}</div></div>`).join('')}
@@ -797,7 +829,7 @@ $('inst').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone)$('iosTip').hidden=false;
 // Bump APP_VERSION together with VERSION in sw.js on every release.
-const APP_VERSION='v12',APP_DATE='Dec 12, 2026';
+const APP_VERSION='v13',APP_DATE='Dec 12, 2026';
 $('verTag').textContent=APP_VERSION;$('verFoot').textContent=`Version ${APP_VERSION} (${APP_DATE}).`;
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
   const hadController=!!navigator.serviceWorker.controller;
