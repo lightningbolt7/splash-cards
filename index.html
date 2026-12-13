@@ -157,7 +157,10 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
       <div class="row"><label class="l" for="speed">Speed <output id="o-speed"></output></label><input type="range" id="speed" data-k="speed" min="0.25" max="3" step="0.05"></div>
       <div class="row"><label class="l">Loop length <output id="o-len"></output></label><div class="seg" data-seg="loopLen"><button type="button" data-v="6">6 s</button><button type="button" data-v="8">8 s</button><button type="button" data-v="10">10 s</button></div></div>
       <button class="btn go" id="expVid" type="button" style="width:100%;justify-content:center">Export video loop</button>
-      <div class="row" style="margin-top:14px"><label class="l">Character-only video background</label><div class="seg" data-seg="cutBg"><button type="button" data-v="green">Green screen</button><button type="button" data-v="blue">Blue</button><button type="button" data-v="black">Black</button></div></div>
+      <div class="row" style="margin-top:14px"><label class="l">Camera</label><div class="chips"><label class="chip"><input type="checkbox" data-cam="push">Push in</label><label class="chip"><input type="checkbox" data-cam="drift">Drift &amp; parallax</label><label class="chip"><input type="checkbox" data-cam="shake">Handheld shake</label></div></div>
+      <div class="row"><label class="l" for="camAmt">Camera strength <output id="o-camAmt"></output></label><input type="range" id="camAmt" data-k="camAmt" min="0" max="2" step="0.05"></div>
+      <p class="tip" style="margin:-4px 0 12px">Camera moves show in the live preview and the card video.</p>
+      <div class="row"><label class="l">Character-only video background</label><div class="seg" data-seg="cutBg"><button type="button" data-v="green">Green screen</button><button type="button" data-v="blue">Blue</button><button type="button" data-v="black">Black</button></div></div>
       <button class="btn" id="expChar" type="button" style="width:100%;justify-content:center">Export character video</button>
       <p class="tip" style="margin-top:6px">Just the moving character, no card. Use chroma key in CapCut or your editor to drop the background.</p>
     </section>
@@ -228,7 +231,7 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
 {
 const TH={tempest:{bg:'#120716',a:'#ff2f6d',b:'#7a3cff',ink:'#fff4f8'},voltage:{bg:'#110c03',a:'#ffc629',b:'#ff6a00',ink:'#fff8e6'},neon:{bg:'#04071a',a:'#1fe3ff',b:'#b04dff',ink:'#eefcff'},jade:{bg:'#04120f',a:'#28d9a6',b:'#e9c46a',ink:'#effff9'},crimson:{bg:'#0c0405',a:'#e3241f',b:'#f4efe4',ink:'#fff5f2'},frost:{bg:'#050b18',a:'#79c4ff',b:'#dfeeff',ink:'#f3f9ff'},eclipse:{bg:'#0a0a0a',a:'#ff7b29',b:'#3b6bff',ink:'#fff3ea'}};
 const FONTS={brush:{fam:'Permanent Marker',w:400,up:true,skew:-.1},elegant:{fam:'Cinzel',w:700,up:false,skew:0},block:{fam:'Anton',w:400,up:true,skew:0},pixel:{fam:'Silkscreen',w:700,up:true,skew:0}};
-const DEF={live:false,editPins:false,liveAmt:1,mBreath:1,mHead:1,mHands:1,mCloth:1,loopLen:'8',speed:1,cutBg:'green',people:'1',off:{},rigs:null,rigsPh:null,rigSrc:'shape',autoBg:false,iconTint:true,iconMethod:'flat',name:'Nova Vex',sub:'Riftbreaker of the Lower City',font:'brush',subStyle:'plain',side:'left',stack:true,showNum:true,numLabel:'Bounty',num:'4,200,000,000',theme:'tempest',ca:null,cb:null,backdrop:'moon',energy:'ribbons',particles:'embers',role:'duelist',aspect:'16:9',scale:1,ox:0,oy:0,flip:false,seed:7,fx:{glow:true,glitch:true,grain:true,scan:false,vig:true,bars:false,icons:true,echo:true}};
+const DEF={live:false,editPins:false,liveAmt:1,mBreath:1,mHead:1,mHands:1,mCloth:1,loopLen:'8',speed:1,cutBg:'green',cam:{push:false,drift:false,shake:false},camAmt:1,people:'1',off:{},rigs:null,rigsPh:null,rigSrc:'shape',autoBg:false,iconTint:true,iconMethod:'flat',name:'Nova Vex',sub:'Riftbreaker of the Lower City',font:'brush',subStyle:'plain',side:'left',stack:true,showNum:true,numLabel:'Bounty',num:'4,200,000,000',theme:'tempest',ca:null,cb:null,backdrop:'moon',energy:'ribbons',particles:'embers',role:'duelist',aspect:'16:9',scale:1,ox:0,oy:0,flip:false,seed:7,fx:{glow:true,glitch:true,grain:true,scan:false,vig:true,bars:false,icons:true,echo:true}};
 let S=JSON.parse(JSON.stringify(DEF));
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
@@ -481,18 +484,33 @@ function buildLayers(f){
   drawText(g('text'),f);
   c=g('glow');if(f.fx.glow){c.shadowColor=rgba(f.A,.9);c.shadowBlur=f.H*.035;c.shadowOffsetX=f.W*3;drawCharAt(c,f,f.X-f.W*3,f.Y,f.cw,f.ch);reset(c);c.shadowOffsetX=0}
 }
+// Camera: push-in (zoom in and back out), drift (slow sideways float with parallax), shake (handheld wobble).
+// All terms are whole multiples of the loop frequency, so the video still loops cleanly.
+function camera(f,t,L){
+  const cm=S.cam||{};if(!cm.push&&!cm.drift&&!cm.shake)return null;
+  const w=2*Math.PI/L,a=+S.camAmt||1,{W,H}=f;let z=0,dx=0,dy=0,r=0;
+  if(cm.push)z+=.05*a*(.5-.5*Math.cos(w*t));
+  if(cm.drift){dx+=W*.014*a*Math.sin(w*t);dy+=H*.008*a*Math.sin(2*w*t+.8)}
+  if(cm.shake){dx+=H*.004*a*(Math.sin(7*w*t+1)+.6*Math.sin(13*w*t+2.1)+.3*Math.sin(23*w*t+.4));dy+=H*.004*a*(Math.sin(9*w*t+.3)+.5*Math.sin(17*w*t+1.7));r+=.0025*a*Math.sin(11*w*t+.9)}
+  return{z,dx,dy,r,over:1+.03*a*((cm.drift?1:0)+(cm.shake?.5:0))};
+}
+function camApply(c,f,cam,d){const{W,H}=f,sc=(1+cam.z*d)*(d<.5?cam.over:1);c.translate(W/2+cam.dx*d,H/2+cam.dy*d);if(cam.r)c.rotate(cam.r*d);c.scale(sc,sc);c.translate(-W/2,-H/2)}
 function drawLive(t,L){
   if(userImg)ensureRig();
   const f=frame(),c=ctx;
   if(dirty||!layers||layers.W!==f.W||layers.H!==f.H){buildLayers(f);dirty=false;placePins(f);document.documentElement.style.setProperty('--acc',f.A)}
-  reset(c);c.clearRect(0,0,f.W,f.H);c.drawImage(layers.bg,0,0);
-  const w=2*Math.PI/L;
-  if(layers.hasLight){c.globalAlpha=Math.min(1,.45+.35*(.5+.5*Math.sin(6*w*t))+.6*Math.pow(Math.abs(Math.sin(5*w*t+1)),24));c.drawImage(layers.light,0,0);c.globalAlpha=1}
-  if(f.fx.glow){c.globalAlpha=.85+.15*Math.sin(2*w*t);c.drawImage(layers.glow,0,0);c.globalAlpha=1}
-  const m=glSetup()&&f.rigs?glDraw(f,t,L):null;
-  if(m){const p=GL.pad,x0=f.X-p*f.cw,y0=f.Y-p*f.ch,ww=f.cw*(1+2*p),hh=f.ch*(1+2*p);c.save();if(S.flip){c.translate(x0+ww,y0);c.scale(-1,1)}else c.translate(x0,y0);c.drawImage(m,0,0,ww,hh);c.restore()}
-  else drawCharAt(c,f,f.X,f.Y,f.cw,f.ch);
-  drawFrontRibbon(c,f);reset(c);drawParticles(c,f,t,L);drawGrade(c,f);c.drawImage(layers.text,0,0);
+  reset(c);c.clearRect(0,0,f.W,f.H);
+  const w=2*Math.PI/L,cam=camera(f,t,L),inCam=(d,fn)=>{if(!cam){fn();return}c.save();camApply(c,f,cam,d);fn();c.restore()};
+  // far layers move least, near layers most (parallax)
+  inCam(.35,()=>{c.drawImage(layers.bg,0,0);
+    if(layers.hasLight){c.globalAlpha=Math.min(1,.45+.35*(.5+.5*Math.sin(6*w*t))+.6*Math.pow(Math.abs(Math.sin(5*w*t+1)),24));c.drawImage(layers.light,0,0);c.globalAlpha=1}});
+  inCam(1,()=>{
+    if(f.fx.glow){c.globalAlpha=.85+.15*Math.sin(2*w*t);c.drawImage(layers.glow,0,0);c.globalAlpha=1}
+    const m=glSetup()&&f.rigs?glDraw(f,t,L):null;
+    if(m){const p=GL.pad,x0=f.X-p*f.cw,y0=f.Y-p*f.ch,ww=f.cw*(1+2*p),hh=f.ch*(1+2*p);c.save();if(S.flip){c.translate(x0+ww,y0);c.scale(-1,1)}else c.translate(x0,y0);c.drawImage(m,0,0,ww,hh);c.restore()}
+    else drawCharAt(c,f,f.X,f.Y,f.cw,f.ch);
+    drawFrontRibbon(c,f)});
+  reset(c);inCam(1.5,()=>drawParticles(c,f,t,L));reset(c);drawGrade(c,f);inCam(.1,()=>c.drawImage(layers.text,0,0));reset(c);
   if(f.fx.glitch&&((t/L*4)%1)<.05)drawGlitch(c,f,1+Math.floor(t*25));
   if(f.fx.grain)drawGrain(c,f,true);if(f.fx.scan)drawScan(c,f);reset(c);
 }
@@ -583,12 +601,13 @@ function sync(){
   const P=S.aspect==='9:16';stage.style.setProperty('--ar',P?'9/16':'16/9');setRes();
   $('hint').hidden=!!userImg;
   {const{Le}=timing(),L=+S.loopLen||8;$('o-speed').textContent=(+S.speed||1).toFixed(2)+'×';$('o-len').textContent=Math.abs(Le-L)<.05?'':'video will be '+(Math.round(Le*10)/10)+' s to loop cleanly'}
+  document.querySelectorAll('[data-cam]').forEach(el=>el.checked=!!(S.cam||{})[el.dataset.cam]);$('o-camAmt').textContent=Math.round((+S.camAmt||0)*100)+'%';
   $('o-liveAmt').textContent=Math.round(S.liveAmt*100)+'%';
   $('rigNote').textContent='Points: H head, N neck, C chest, P hips, L and R hands. '+((+S.people||1)>1&&userImg?'Numbers show which person (1 is leftmost). ':'')+(!userImg?'Set for the sample.':S.rigSrc==='pose'?'Found by pose detection.':S.rigSrc==='manual'?'Adjusted by you.':'Placed by shape.');
   renderToggles();placePins();
 }
 $('sws').innerHTML=Object.entries(TH).map(([k,t])=>`<button type="button" class="sw" data-t="${k}" aria-label="${k} theme" title="${k}" style="background:linear-gradient(135deg,${t.a} 0 50%,${t.b} 50%)"></button>`).join('');
-const MOTION_KEYS=new Set(['liveAmt','mBreath','mHead','mHands','mCloth','speed']);
+const MOTION_KEYS=new Set(['camAmt','liveAmt','mBreath','mHead','mHands','mCloth','speed']);
 document.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('input',()=>{const k=el.dataset.k;S[k]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;sync();
   if(MOTION_KEYS.has(k)&&S.live){save();return}if(el.type==='range'||el.type==='text')interacting();queue()}));
 $('iconTint').addEventListener('change',()=>ROLES.forEach(drawThumb));
@@ -782,6 +801,8 @@ async function exportVideo(){
 }
 $('expVid').addEventListener('click',exportVideo);
 $('expChar').addEventListener('click',exportCharVideo);
+document.querySelectorAll('[data-cam]').forEach(el=>el.addEventListener('change',()=>{S.cam={...(S.cam||{}),[el.dataset.cam]:el.checked};
+  if(el.checked&&!S.live){S.live=true;status('Animate turned on so you can see the camera move.')}sync();queue()}));
 // Character on its own, moving, on a flat colour you can key out in CapCut or any editor.
 const CUT_BG={green:'#00b140',blue:'#0047bb',black:'#000000'};
 async function exportCharVideo(){
@@ -829,7 +850,7 @@ $('inst').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone)$('iosTip').hidden=false;
 // Bump APP_VERSION together with VERSION in sw.js on every release.
-const APP_VERSION='v13',APP_DATE='Dec 12, 2026';
+const APP_VERSION='v14',APP_DATE='Dec 12, 2026';
 $('verTag').textContent=APP_VERSION;$('verFoot').textContent=`Version ${APP_VERSION} (${APP_DATE}).`;
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
   const hadController=!!navigator.serviceWorker.controller;
