@@ -1,5 +1,5 @@
 // Bump VERSION (and APP_VERSION in index.html) whenever you change any file, so phones pick up the update.
-const VERSION = 'splash-v14';
+const VERSION = 'splash-v15';
 const FILES = [
   './',
   './index.html',
@@ -11,16 +11,29 @@ const FILES = [
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   "./fonts/anton-latin-400-normal.woff2",
+  "./fonts/audiowide-latin-400-normal.woff2",
+  "./fonts/bangers-latin-400-normal.woff2",
+  "./fonts/bebas-neue-latin-400-normal.woff2",
+  "./fonts/black-ops-one-latin-400-normal.woff2",
   "./fonts/chakra-petch-latin-500-normal.woff2",
   "./fonts/chakra-petch-latin-600-normal.woff2",
   "./fonts/chakra-petch-latin-700-normal.woff2",
+  "./fonts/cinzel-decorative-latin-900-normal.woff2",
   "./fonts/cinzel-latin-700-normal.woff2",
   "./fonts/inter-latin-400-normal.woff2",
   "./fonts/inter-latin-500-normal.woff2",
   "./fonts/inter-latin-600-normal.woff2",
+  "./fonts/kaushan-script-latin-400-normal.woff2",
+  "./fonts/metal-mania-latin-400-normal.woff2",
+  "./fonts/monoton-latin-400-normal.woff2",
+  "./fonts/orbitron-latin-900-normal.woff2",
   "./fonts/permanent-marker-latin-400-normal.woff2",
+  "./fonts/press-start-2p-latin-400-normal.woff2",
+  "./fonts/rubik-glitch-latin-400-normal.woff2",
+  "./fonts/russo-one-latin-400-normal.woff2",
   "./fonts/silkscreen-latin-400-normal.woff2",
   "./fonts/silkscreen-latin-700-normal.woff2",
+  "./fonts/unifrakturcook-latin-700-normal.woff2",
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

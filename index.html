@@ -95,6 +95,10 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
 .two .btn.sq{width:30px;height:32px;font-size:17px}
 .two .stepper{gap:4px}
 .btn.sq{width:36px;height:36px;padding:0;justify-content:center;font-size:20px;flex:0 0 auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.fontgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.fontgrid button{height:46px;background:#0f0e14;color:var(--ink);border:1px solid var(--edge);border-radius:8px;font-size:17px;cursor:pointer;overflow:hidden;white-space:nowrap;padding:0 4px;touch-action:manipulation}
+.fontgrid button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc)}
+.fontgrid button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .foot{font-size:13px;color:var(--mut);padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
 .ios{font-size:13px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:10px 14px;margin:0 0 14px}
 @media(max-width:979px){.preview{top:env(safe-area-inset-top,0px)}}
@@ -169,10 +173,8 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
       <h2>Text</h2>
       <div class="row"><label class="l" for="name">Name</label><input type="text" id="name" data-k="name" maxlength="40"></div>
       <div class="row"><label class="l" for="sub">Subtitle</label><input type="text" id="sub" data-k="sub" maxlength="60"></div>
-      <div class="two">
-        <div class="row"><label class="l" for="font">Title style</label><select id="font" data-k="font"><option value="brush">Brush</option><option value="elegant">Elegant serif</option><option value="block">Block</option><option value="pixel">Pixel</option></select></div>
-        <div class="row"><label class="l">Subtitle</label><div class="seg" data-seg="subStyle"><button type="button" data-v="plain">Plain</button><button type="button" data-v="tag">Tag</button></div></div>
-      </div>
+      <div class="row"><label class="l">Title style</label><div class="fontgrid" data-seg="font" id="fontGrid"></div></div>
+      <div class="row"><label class="l">Subtitle</label><div class="seg" data-seg="subStyle"><button type="button" data-v="plain">Plain</button><button type="button" data-v="tag">Tag</button></div></div>
       <div class="row"><label class="l">Name side</label><div class="seg" data-seg="side"><button type="button" data-v="left">Left</button><button type="button" data-v="right">Right</button></div></div>
       <div class="chips" style="margin-bottom:12px"><label class="chip"><input type="checkbox" id="stack" data-k="stack">Stack words</label><label class="chip"><input type="checkbox" id="showNum" data-k="showNum">Big number line</label></div>
       <div class="two">
@@ -230,7 +232,28 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
 <script>
 {
 const TH={tempest:{bg:'#120716',a:'#ff2f6d',b:'#7a3cff',ink:'#fff4f8'},voltage:{bg:'#110c03',a:'#ffc629',b:'#ff6a00',ink:'#fff8e6'},neon:{bg:'#04071a',a:'#1fe3ff',b:'#b04dff',ink:'#eefcff'},jade:{bg:'#04120f',a:'#28d9a6',b:'#e9c46a',ink:'#effff9'},crimson:{bg:'#0c0405',a:'#e3241f',b:'#f4efe4',ink:'#fff5f2'},frost:{bg:'#050b18',a:'#79c4ff',b:'#dfeeff',ink:'#f3f9ff'},eclipse:{bg:'#0a0a0a',a:'#ff7b29',b:'#3b6bff',ink:'#fff3ea'}};
-const FONTS={brush:{fam:'Permanent Marker',w:400,up:true,skew:-.1},elegant:{fam:'Cinzel',w:700,up:false,skew:0},block:{fam:'Anton',w:400,up:true,skew:0},pixel:{fam:'Silkscreen',w:700,up:true,skew:0}};
+const FONTS={
+  brush:{name:'Marker',fam:'Permanent Marker',w:400,up:true,skew:-.1},
+  comic:{name:'Comic',fam:'Bangers',w:400,up:true,skew:0},
+  block:{name:'Block',fam:'Anton',w:400,up:true,skew:0},
+  tall:{name:'Tall',fam:'Bebas Neue',w:400,up:true,skew:0},
+  sport:{name:'Sport',fam:'Russo One',w:400,up:true,skew:0},
+  stencil:{name:'Stencil',fam:'Black Ops One',w:400,up:true,skew:0},
+  scifi:{name:'Sci-fi',fam:'Orbitron',w:900,up:true,skew:0},
+  racing:{name:'Racing',fam:'Audiowide',w:400,up:true,skew:0},
+  glitch:{name:'Glitch',fam:'Rubik Glitch',w:400,up:true,skew:0},
+  pixel:{name:'Pixel',fam:'Silkscreen',w:700,up:true,skew:0},
+  arcade:{name:'Arcade',fam:'Press Start 2P',w:400,up:true,skew:0},
+  neon:{name:'Neon',fam:'Monoton',w:400,up:true,skew:0},
+  elegant:{name:'Elegant',fam:'Cinzel',w:700,up:false,skew:0},
+  royal:{name:'Royal',fam:'Cinzel Decorative',w:900,up:false,skew:0},
+  script:{name:'Script',fam:'Kaushan Script',w:400,up:false,skew:-.05},
+  gothic:{name:'Gothic',fam:'UnifrakturCook',w:700,up:false,skew:0},
+  metal:{name:'Metal',fam:'Metal Mania',w:400,up:true,skew:0}};
+// font picker: each button is written in its own font
+document.getElementById('fontGrid').innerHTML=Object.entries(FONTS).map(([k,F])=>`<button type="button" data-v="${k}" style="font-family:'${F.fam}',sans-serif;font-weight:${F.w}">${F.up?F.name.toUpperCase():F.name}</button>`).join('');
+const fontLoading={};
+function ensureFont(F){const spec=`${F.w} 60px "${F.fam}"`;if(fontLoading[spec]||document.fonts.check(spec))return;fontLoading[spec]=document.fonts.load(spec).then(()=>{dirty=true;render()}).catch(()=>{})}
 const DEF={live:false,editPins:false,liveAmt:1,mBreath:1,mHead:1,mHands:1,mCloth:1,loopLen:'8',speed:1,cutBg:'green',cam:{push:false,drift:false,shake:false},camAmt:1,people:'1',off:{},rigs:null,rigsPh:null,rigSrc:'shape',autoBg:false,iconTint:true,iconMethod:'flat',name:'Nova Vex',sub:'Riftbreaker of the Lower City',font:'brush',subStyle:'plain',side:'left',stack:true,showNum:true,numLabel:'Bounty',num:'4,200,000,000',theme:'tempest',ca:null,cb:null,backdrop:'moon',energy:'ribbons',particles:'embers',role:'duelist',aspect:'16:9',scale:1,ox:0,oy:0,flip:false,seed:7,fx:{glow:true,glitch:true,grain:true,scan:false,vig:true,bars:false,icons:true,echo:true}};
 let S=JSON.parse(JSON.stringify(DEF));
 const $=id=>document.getElementById(id);
@@ -299,7 +322,7 @@ function interacting(){fastUntil=performance.now()+250;clearTimeout(settleT);set
 function frame(){
   const W=cv.width,H=cv.height,P=H>W,th=TH[S.theme],A=S.ca||th.a,B=S.cb||th.b,BG=th.bg,INK=th.ink,M=Math.max(W,H),fx=S.fx;
   const Lft=S.side==='left',cx=P?W*.5:(Lft?W*.64:W*.36),cy=P?H*.38:H*.46;
-  const F=FONTS[S.font],nm=(S.name||' ').trim()||' ',NM=F.up?nm.toUpperCase():nm;
+  const F=FONTS[S.font]||FONTS.brush;ensureFont(F);const nm=(S.name||' ').trim()||' ',NM=F.up?nm.toUpperCase():nm;
   let img=userImg,tr=trim;
   if(!img){const k=A+BG;if(!phCache||phCache.k!==k)phCache={k,c:placeholder(A,BG)};img=phCache.c;tr={sx:0,sy:0,sw:700,sh:1300}}
   const ch=(P?H*.74:H*1.04)*S.scale,cw=ch*tr.sw/tr.sh,X=cx+S.ox*W-cw/2,Y=(P?H*.84:H*1.02)-ch+S.oy*H;
@@ -850,7 +873,7 @@ $('inst').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone)$('iosTip').hidden=false;
 // Bump APP_VERSION together with VERSION in sw.js on every release.
-const APP_VERSION='v14',APP_DATE='Dec 12, 2026';
+const APP_VERSION='v15',APP_DATE='Dec 12, 2026';
 $('verTag').textContent=APP_VERSION;$('verFoot').textContent=`Version ${APP_VERSION} (${APP_DATE}).`;
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
   const hadController=!!navigator.serviceWorker.controller;
