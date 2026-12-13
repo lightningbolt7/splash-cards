@@ -194,7 +194,7 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
         <div class="row"><label class="l" for="backdrop">Backdrop</label><select id="backdrop" data-k="backdrop"><option value="moon">Moon</option><option value="rays">Rays</option><option value="grid">Pixel grid</option><option value="shards">Shards</option><option value="none">Plain</option></select></div>
         <div class="row"><label class="l" for="energy">Energy</label><select id="energy" data-k="energy"><option value="ribbons">Ribbons</option><option value="lightning">Lightning</option><option value="none">None</option></select></div>
       </div>
-      <div class="row"><label class="l" for="particles">Particles</label><select id="particles" data-k="particles"><option value="embers">Embers</option><option value="sparkles">Sparkles</option><option value="pixels">Pixels</option><option value="none">None</option></select></div>
+      
       <div class="row"><label class="l">Role icon</label><div class="seg" data-seg="role"><button type="button" data-v="vanguard">Vanguard</button><button type="button" data-v="duelist">Duelist</button><button type="button" data-v="strategist">Strategist</button></div></div>
     </section>
 
@@ -208,6 +208,23 @@ input[type=color]{width:100%;height:40px;border:1px solid var(--edge);border-rad
       </div>
       <div class="row" style="margin-top:12px"><label class="l">Background removal</label><div class="seg" data-seg="iconMethod"><button type="button" data-v="flat">Flat colour (instant)</button><button type="button" data-v="ai">Smart (AI)</button></div></div>
       <div class="chips"><label class="chip"><input type="checkbox" id="iconTint" data-k="iconTint">Tint to theme colour</label></div>
+    </section>
+
+    <section class="panel">
+      <h2>Particles</h2>
+      <div class="row"><div class="fontgrid pgrid" data-seg="particles" id="pGrid"></div></div>
+      <div class="row"><label class="l" for="pDir">Direction <output id="o-pDir"></output></label><input type="range" id="pDir" data-k="pDir" min="0" max="355" step="5">
+        <div class="seg" id="pDirQuick" style="margin-top:6px"><button type="button" data-d="270" aria-label="Up">↑ Up</button><button type="button" data-d="90" aria-label="Down">↓ Down</button><button type="button" data-d="180" aria-label="Left">← Left</button><button type="button" data-d="0" aria-label="Right">→ Right</button></div></div>
+      <div class="row"><label class="l" for="pSpeed">Speed <output id="o-pSpeed"></output></label><input type="range" id="pSpeed" data-k="pSpeed" min="0" max="4" step="0.05"></div>
+      <div class="two">
+        <div class="row"><label class="l" for="pAmt">Amount</label><input type="range" id="pAmt" data-k="pAmt" min="0" max="3" step="0.05"></div>
+        <div class="row"><label class="l" for="pSize">Size</label><input type="range" id="pSize" data-k="pSize" min="0.3" max="3" step="0.05"></div>
+      </div>
+      <div class="row"><label class="l" for="pWob">Wobble</label><input type="range" id="pWob" data-k="pWob" min="0" max="3" step="0.05"></div>
+      <div class="row"><label class="l">Colour</label><div class="seg" data-seg="pCol"><button type="button" data-v="auto">Auto</button><button type="button" data-v="main">Main</button><button type="button" data-v="second">Second</button><button type="button" data-v="white">White</button><button type="button" data-v="custom">Pick</button></div>
+        <input type="color" id="pCustom" data-k="pCustom" style="margin-top:6px"></div>
+      <div class="row"><label class="l">Layer</label><div class="seg" data-seg="pLayer"><button type="button" data-v="front">In front</button><button type="button" data-v="back">Behind</button><button type="button" data-v="both">Both</button></div></div>
+      <div class="chips"><label class="chip"><input type="checkbox" id="pGlow" data-k="pGlow">Glow</label><button class="btn sm" id="pReset" type="button">Reset to type defaults</button></div>
     </section>
 
     <section class="panel">
@@ -252,9 +269,10 @@ const FONTS={
   metal:{name:'Metal',fam:'Metal Mania',w:400,up:true,skew:0}};
 // font picker: each button is written in its own font
 document.getElementById('fontGrid').innerHTML=Object.entries(FONTS).map(([k,F])=>`<button type="button" data-v="${k}" style="font-family:'${F.fam}',sans-serif;font-weight:${F.w}">${F.up?F.name.toUpperCase():F.name}</button>`).join('');
+document.getElementById('pGrid').innerHTML=[['none','None']].concat(Object.entries({embers:0,sparkles:0,pixels:0,snow:0,petals:0,rain:0,bubbles:0,ash:0,motes:0,shards:0}).map(([k])=>[k,{embers:'Embers',sparkles:'Sparkles',pixels:'Pixels',snow:'Snow',petals:'Petals',rain:'Rain',bubbles:'Bubbles',ash:'Ash',motes:'Dust',shards:'Shards'}[k]])).map(([k,l])=>`<button type="button" data-v="${k}">${l}</button>`).join('');
 const fontLoading={};
 function ensureFont(F){const spec=`${F.w} 60px "${F.fam}"`;if(fontLoading[spec]||document.fonts.check(spec))return;fontLoading[spec]=document.fonts.load(spec).then(()=>{dirty=true;render()}).catch(()=>{})}
-const DEF={live:false,editPins:false,liveAmt:1,mBreath:1,mHead:1,mHands:1,mCloth:1,loopLen:'8',speed:1,cutBg:'green',cam:{push:false,drift:false,shake:false},camAmt:1,people:'1',off:{},rigs:null,rigsPh:null,rigSrc:'shape',autoBg:false,iconTint:true,iconMethod:'flat',name:'Nova Vex',sub:'Riftbreaker of the Lower City',font:'brush',subStyle:'plain',side:'left',stack:true,showNum:true,numLabel:'Bounty',num:'4,200,000,000',theme:'tempest',ca:null,cb:null,backdrop:'moon',energy:'ribbons',particles:'embers',role:'duelist',aspect:'16:9',scale:1,ox:0,oy:0,flip:false,seed:7,fx:{glow:true,glitch:true,grain:true,scan:false,vig:true,bars:false,icons:true,echo:true}};
+const DEF={live:false,editPins:false,liveAmt:1,mBreath:1,mHead:1,mHands:1,mCloth:1,loopLen:'8',pDir:270,pSpeed:1,pAmt:1,pSize:1,pWob:1,pCol:'auto',pCustom:'#ffffff',pLayer:'front',pGlow:true,speed:1,cutBg:'green',cam:{push:false,drift:false,shake:false},camAmt:1,people:'1',off:{},rigs:null,rigsPh:null,rigSrc:'shape',autoBg:false,iconTint:true,iconMethod:'flat',name:'Nova Vex',sub:'Riftbreaker of the Lower City',font:'brush',subStyle:'plain',side:'left',stack:true,showNum:true,numLabel:'Bounty',num:'4,200,000,000',theme:'tempest',ca:null,cb:null,backdrop:'moon',energy:'ribbons',particles:'embers',role:'duelist',aspect:'16:9',scale:1,ox:0,oy:0,flip:false,seed:7,fx:{glow:true,glitch:true,grain:true,scan:false,vig:true,bars:false,icons:true,echo:true}};
 let S=JSON.parse(JSON.stringify(DEF));
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
@@ -366,17 +384,68 @@ function drawEcho(c,f){
 }
 function drawCharStatic(c,f){c.save();if(f.fx.glow){c.shadowColor=rgba(f.A,.9);c.shadowBlur=f.H*.035}drawCharAt(c,f,f.X,f.Y,f.cw,f.ch);c.restore()}
 function drawFrontRibbon(c,f){if(S.energy==='ribbons'){ribbon(c,f,rng(4),.85,f.H*.012)}}
+// ---------- particles ----------
+// Each type has its own look plus a default direction (degrees: 0 right, 90 down, 180 left, 270 up), speed and density.
+const PTYPES={
+  embers:{name:'Embers',dir:270,speed:1,count:150},
+  sparkles:{name:'Sparkles',dir:270,speed:0,count:70},
+  pixels:{name:'Pixels',dir:270,speed:0,count:130},
+  snow:{name:'Snow',dir:95,speed:.5,count:160},
+  petals:{name:'Petals',dir:60,speed:.6,count:55},
+  rain:{name:'Rain',dir:100,speed:3,count:140},
+  bubbles:{name:'Bubbles',dir:270,speed:.6,count:45},
+  ash:{name:'Ash',dir:255,speed:.5,count:90},
+  motes:{name:'Dust',dir:300,speed:.15,count:120},
+  shards:{name:'Shards',dir:270,speed:.3,count:40}};
 const spriteCache={};
 function glowSprite(col){if(spriteCache[col])return spriteCache[col];const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);
   gr.addColorStop(0,mix(col,'#ffffff',.5));gr.addColorStop(.14,col);gr.addColorStop(.3,rgba(col,.35));gr.addColorStop(1,rgba(col,0));g.fillStyle=gr;g.fillRect(0,0,64,64);return spriteCache[col]=c}
-function drawParticles(c,f,t,L){
-  const{W,H,A,B}=f,w=2*Math.PI/L,r=rng(5);c.globalCompositeOperation='lighter';
-  if(S.particles==='embers'){for(let i=0;i<150;i++){const s=H*(.0012+r()*r()*.006),col=r()<.15?'#ffffff':r()<.6?A:B,a=.3+r()*.7,x0=r()*W,y0=r()*H,ph=r()*6.28,sp=1+Math.floor(r()*2);
-    const y=((y0-t/L*H*sp)%H+H)%H,x=x0+Math.sin(w*t*sp+ph)*H*.012;c.globalAlpha=a*(.75+.25*Math.sin(3*w*t+ph));c.drawImage(glowSprite(col),x-s*5,y-s*5,s*10,s*10)}}
-  if(S.particles==='sparkles'){for(let i=0;i<70;i++){const s0=H*(.004+r()*r()*.03),x=r()*W,y=r()*H,col=r()<.3?'#ffffff':r()<.6?A:B,a=.4+r()*.6,ph=r()*6.28,k=1+Math.floor(r()*3),s=s0*(.65+.35*Math.sin(w*t*k+ph));
-    c.globalAlpha=a*.5;c.drawImage(glowSprite(col),x-s*1.3,y-s*1.3,s*2.6,s*2.6);c.globalAlpha=a;c.fillStyle=col;c.beginPath();c.moveTo(x,y-s);c.quadraticCurveTo(x,y,x+s*.3,y);c.quadraticCurveTo(x,y,x,y+s);c.quadraticCurveTo(x,y,x-s*.3,y);c.quadraticCurveTo(x,y,x,y-s);c.fill();c.beginPath();c.moveTo(x-s*.7,y);c.quadraticCurveTo(x,y,x,y-s*.2);c.quadraticCurveTo(x,y,x+s*.7,y);c.quadraticCurveTo(x,y,x,y+s*.2);c.fill()}}
-  if(S.particles==='pixels'){const q=Math.round(H/108);for(let i=0;i<130;i++){const n=1+Math.floor(r()*r()*4),x=Math.floor(r()*W/q)*q,y=Math.floor(r()*H/q)*q,a=.3+r()*.6,out=r()<.3,col=r()<.5?A:B,ph=r()*6.28,k=1+Math.floor(r()*3);
-    c.globalAlpha=a*(.55+.45*Math.sin(w*t*k+ph));if(out){c.strokeStyle=col;c.lineWidth=2;c.strokeRect(x,y,q*n*1.5,q*n*1.5)}else{c.fillStyle=col;c.fillRect(x,y,q*n,q*n)}}}
+function softSprite(col){const k='soft'+col;if(spriteCache[k])return spriteCache[k];const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),gr=g.createRadialGradient(16,16,0,16,16,16);
+  gr.addColorStop(0,rgba(col,1));gr.addColorStop(.5,rgba(col,.6));gr.addColorStop(1,rgba(col,0));g.fillStyle=gr;g.fillRect(0,0,32,32);return spriteCache[k]=c}
+function pColor(type,r,A,B){
+  const m=S.pCol||'auto';
+  if(m==='main')return A;if(m==='second')return B;if(m==='white')return'#ffffff';if(m==='custom')return S.pCustom||'#ffffff';
+  const x=r();
+  switch(type){
+    case'snow':return'#ffffff';case'rain':return'#cfe6ff';case'bubbles':return'#bfefff';case'motes':return'#fff1d0';
+    case'petals':return x<.5?'#ffb7d0':'#ffd9e6';case'ash':return x<.15?'#ff7a3d':x<.6?'#4a4a4a':'#2b2b2b';
+    default:return x<.15?'#ffffff':x<.6?A:B}
+}
+function drawParticles(c,f,t,L,which){
+  const type=S.particles,def=PTYPES[type];if(!def)return;
+  const layer=S.pLayer||'front';if(layer!=='both'&&layer!==which)return;
+  const{W,H,A,B}=f,w=2*Math.PI/L,r=rng(5+(which==='back'?50:0)),amt=+S.pAmt,sz=+S.pSize,wob=+S.pWob,glow=S.pGlow!==false;
+  if(!(amt>0))return;
+  // Move along the chosen direction. Particles wrap in a tile of length P along that direction;
+  // each loop moves a whole number of tiles, so the video loop stays seamless.
+  const ang=(+S.pDir||0)*Math.PI/180,ux=Math.cos(ang),uy=Math.sin(ang),vx=-uy,vy=ux,Sd=Math.hypot(W,H),D=Math.max(0,+S.pSpeed||0)*H;
+  let n=1,P=Sd,step=0;if(D>0){if(D>=Sd){step=Math.round(D/Sd)*Sd}else{n=Math.max(1,Math.round(Sd/D));P=Sd/n;step=P}}
+  const per=Math.round(def.count*amt*(layer==='both'?.5:1)*P*Sd/(W*H)),cx=W/2,cy=H/2,pad=H*.06;
+  c.globalCompositeOperation=(type==='ash'||type==='petals')?'source-over':'lighter';
+  for(let i=0;i<per;i++){
+    const u0=r()*P,v0=(r()-.5)*Sd,depth=r()<.35?2:1,ph=r()*6.28,kk=1+Math.floor(r()*3),a0=.3+r()*.7,rs=r(),rot0=r()*6.28,spin=r()<.5?-1:1,col=pColor(type,r,A,B),u=((u0+step*depth*t/L)%P+P)%P;
+    const v=v0+Math.sin(w*t*kk+ph)*H*.012*wob*(type==='rain'?.2:1);
+    for(let j=0;j<n;j++){const uu=u+j*P-Sd/2,x=cx+ux*uu+vx*v,y=cy+uy*uu+vy*v;if(x<-pad||x>W+pad||y<-pad||y>H+pad)continue;
+      const dk=depth===2?1.4:1;
+      switch(type){
+        case'embers':{const s=H*(.0012+rs*rs*.006)*sz*dk;c.globalAlpha=a0*(.75+.25*Math.sin(3*w*t+ph));if(glow)c.drawImage(glowSprite(col),x-s*5,y-s*5,s*10,s*10);else{c.fillStyle=col;c.beginPath();c.arc(x,y,s,0,7);c.fill()}break}
+        case'sparkles':{const s=H*(.004+rs*rs*.03)*sz*(.65+.35*Math.sin(w*t*kk+ph));c.globalAlpha=a0;if(glow){c.globalAlpha=a0*.5;c.drawImage(glowSprite(col),x-s*1.3,y-s*1.3,s*2.6,s*2.6);c.globalAlpha=a0}
+          c.fillStyle=col;c.beginPath();c.moveTo(x,y-s);c.quadraticCurveTo(x,y,x+s*.3,y);c.quadraticCurveTo(x,y,x,y+s);c.quadraticCurveTo(x,y,x-s*.3,y);c.quadraticCurveTo(x,y,x,y-s);c.fill();c.beginPath();c.moveTo(x-s*.7,y);c.quadraticCurveTo(x,y,x,y-s*.2);c.quadraticCurveTo(x,y,x+s*.7,y);c.quadraticCurveTo(x,y,x,y+s*.2);c.fill();break}
+        case'pixels':{const q=H/108*sz*dk,nn=1+Math.floor(rs*rs*4);c.globalAlpha=a0*(.55+.45*Math.sin(w*t*kk+ph));if(rs>.7){c.strokeStyle=col;c.lineWidth=Math.max(1,q*.25);c.strokeRect(x,y,q*nn*1.5,q*nn*1.5)}else{c.fillStyle=col;c.fillRect(x,y,q*nn,q*nn)}break}
+        case'snow':{const s=H*(.002+rs*.005)*sz*dk;c.globalAlpha=a0*.9;if(glow)c.drawImage(softSprite(col),x-s*2,y-s*2,s*4,s*4);else{c.fillStyle=col;c.beginPath();c.arc(x,y,s,0,7);c.fill()}break}
+        case'petals':{const s=H*(.006+rs*.008)*sz*dk,rt=rot0+spin*w*t*kk;c.save();c.translate(x,y);c.rotate(rt);c.scale(1,.55+.35*Math.sin(2*w*t*kk+ph));c.globalAlpha=Math.min(1,a0+.2);c.fillStyle=col;
+          c.beginPath();c.moveTo(-s,0);c.quadraticCurveTo(0,-s*.8,s,0);c.quadraticCurveTo(0,s*.8,-s,0);c.fill();c.globalAlpha*=.35;c.strokeStyle='#ffffff';c.lineWidth=s*.08;c.beginPath();c.moveTo(-s*.7,0);c.lineTo(s*.7,0);c.stroke();c.restore();break}
+        case'rain':{const len=H*(.03+rs*.05)*sz*dk;c.globalAlpha=a0*.55;c.strokeStyle=col;c.lineWidth=Math.max(1,H*.0012*sz*dk);c.lineCap='round';c.beginPath();c.moveTo(x,y);c.lineTo(x-ux*len,y-uy*len);c.stroke();break}
+        case'bubbles':{const s=H*(.004+rs*.012)*sz*dk;c.globalAlpha=a0*.7;c.strokeStyle=col;c.lineWidth=Math.max(1,s*.12);c.beginPath();c.arc(x,y,s,0,7);c.stroke();c.globalAlpha=a0*.9;c.lineWidth=Math.max(1,s*.16);c.beginPath();c.arc(x,y,s*.65,3.6,4.5);c.stroke();
+          if(glow){c.globalAlpha=a0*.15;c.drawImage(softSprite(col),x-s,y-s,s*2,s*2)}break}
+        case'ash':{const s=H*(.002+rs*.006)*sz*dk,rt=rot0+spin*w*t*kk;c.save();c.translate(x,y);c.rotate(rt);c.globalAlpha=a0*.85;c.fillStyle=col;c.beginPath();c.moveTo(-s,-s*.4);c.lineTo(s*.6,-s*.7);c.lineTo(s,s*.3);c.lineTo(-s*.4,s*.6);c.closePath();c.fill();
+          if(glow&&col==='#ff7a3d'){c.globalCompositeOperation='lighter';c.globalAlpha=a0*.5;c.drawImage(glowSprite(col),-s*2.5,-s*2.5,s*5,s*5);c.globalCompositeOperation='source-over'}c.restore();break}
+        case'motes':{const s=H*(.0015+rs*.003)*sz*dk;c.globalAlpha=a0*.5*(.6+.4*Math.sin(w*t*kk+ph));c.drawImage(glow?softSprite(col):glowSprite(col),x-s*2,y-s*2,s*4,s*4);break}
+        case'shards':{const s=H*(.006+rs*.012)*sz*dk,rt=rot0+spin*w*t*kk;c.save();c.translate(x,y);c.rotate(rt);c.globalAlpha=a0*(.35+.65*Math.pow(.5+.5*Math.sin(w*t*kk+ph),3));c.fillStyle=col;c.beginPath();c.moveTo(0,-s);c.lineTo(s*.55,s*.6);c.lineTo(-s*.45,s*.45);c.closePath();c.fill();
+          if(glow){c.globalAlpha*=.6;c.drawImage(glowSprite(col),-s*1.5,-s*1.5,s*3,s*3)}c.restore();break}
+      }
+    }
+  }
   reset(c);
 }
 function drawGrade(c,f){
@@ -414,7 +483,7 @@ function drawGrain(c,f,jit){if(fastNow())return;c.globalCompositeOperation='over
 function drawScan(c,f){c.fillStyle='rgba(0,0,0,.22)';const st=Math.max(3,Math.round(f.H/360));for(let y=0;y<f.H;y+=st)c.fillRect(0,y,f.W,1)}
 function renderStatic(){
   const f=frame(),c=ctx;reset(c);c.clearRect(0,0,f.W,f.H);
-  drawBg(c,f);if(S.energy==='lightning')drawLightning(c,f);drawEcho(c,f);drawCharStatic(c,f);drawFrontRibbon(c,f);drawParticles(c,f,0,8);drawGrade(c,f);drawText(c,f);
+  drawBg(c,f);if(S.energy==='lightning')drawLightning(c,f);drawEcho(c,f);drawParticles(c,f,0,8,'back');reset(c);drawCharStatic(c,f);drawFrontRibbon(c,f);drawParticles(c,f,0,8,'front');drawGrade(c,f);drawText(c,f);
   if(f.fx.glitch)drawGlitch(c,f,0);if(f.fx.grain)drawGrain(c,f,false);if(f.fx.scan)drawScan(c,f);reset(c);
   document.documentElement.style.setProperty('--acc',f.A);placePins(f);
 }
@@ -527,13 +596,14 @@ function drawLive(t,L){
   // far layers move least, near layers most (parallax)
   inCam(.35,()=>{c.drawImage(layers.bg,0,0);
     if(layers.hasLight){c.globalAlpha=Math.min(1,.45+.35*(.5+.5*Math.sin(6*w*t))+.6*Math.pow(Math.abs(Math.sin(5*w*t+1)),24));c.drawImage(layers.light,0,0);c.globalAlpha=1}});
+  inCam(.6,()=>drawParticles(c,f,t,L,'back'));reset(c);
   inCam(1,()=>{
     if(f.fx.glow){c.globalAlpha=.85+.15*Math.sin(2*w*t);c.drawImage(layers.glow,0,0);c.globalAlpha=1}
     const m=glSetup()&&f.rigs?glDraw(f,t,L):null;
     if(m){const p=GL.pad,x0=f.X-p*f.cw,y0=f.Y-p*f.ch,ww=f.cw*(1+2*p),hh=f.ch*(1+2*p);c.save();if(S.flip){c.translate(x0+ww,y0);c.scale(-1,1)}else c.translate(x0,y0);c.drawImage(m,0,0,ww,hh);c.restore()}
     else drawCharAt(c,f,f.X,f.Y,f.cw,f.ch);
     drawFrontRibbon(c,f)});
-  reset(c);inCam(1.5,()=>drawParticles(c,f,t,L));reset(c);drawGrade(c,f);inCam(.1,()=>c.drawImage(layers.text,0,0));reset(c);
+  reset(c);inCam(1.5,()=>drawParticles(c,f,t,L,'front'));reset(c);drawGrade(c,f);inCam(.1,()=>c.drawImage(layers.text,0,0));reset(c);
   if(f.fx.glitch&&((t/L*4)%1)<.05)drawGlitch(c,f,1+Math.floor(t*25));
   if(f.fx.grain)drawGrain(c,f,true);if(f.fx.scan)drawScan(c,f);reset(c);
 }
@@ -625,12 +695,15 @@ function sync(){
   $('hint').hidden=!!userImg;
   {const{Le}=timing(),L=+S.loopLen||8;$('o-speed').textContent=(+S.speed||1).toFixed(2)+'×';$('o-len').textContent=Math.abs(Le-L)<.05?'':'video will be '+(Math.round(Le*10)/10)+' s to loop cleanly'}
   document.querySelectorAll('[data-cam]').forEach(el=>el.checked=!!(S.cam||{})[el.dataset.cam]);$('o-camAmt').textContent=Math.round((+S.camAmt||0)*100)+'%';
+  {const d=((+S.pDir%360)+360)%360,names=['right','down-right','down','down-left','left','up-left','up','up-right'];$('o-pDir').textContent=names[Math.round(d/45)%8]+' ('+d+'°)';
+   $('o-pSpeed').textContent=(+S.pSpeed)>0?(+S.pSpeed).toFixed(2)+'×':'still';$('pCustom').hidden=S.pCol!=='custom';
+   const none=!PTYPES[S.particles];document.querySelectorAll('#pDir,#pSpeed,#pAmt,#pSize,#pWob').forEach(el=>el.closest('.row').style.opacity=none?.45:1)}
   $('o-liveAmt').textContent=Math.round(S.liveAmt*100)+'%';
   $('rigNote').textContent='Points: H head, N neck, C chest, P hips, L and R hands. '+((+S.people||1)>1&&userImg?'Numbers show which person (1 is leftmost). ':'')+(!userImg?'Set for the sample.':S.rigSrc==='pose'?'Found by pose detection.':S.rigSrc==='manual'?'Adjusted by you.':'Placed by shape.');
   renderToggles();placePins();
 }
 $('sws').innerHTML=Object.entries(TH).map(([k,t])=>`<button type="button" class="sw" data-t="${k}" aria-label="${k} theme" title="${k}" style="background:linear-gradient(135deg,${t.a} 0 50%,${t.b} 50%)"></button>`).join('');
-const MOTION_KEYS=new Set(['camAmt','liveAmt','mBreath','mHead','mHands','mCloth','speed']);
+const MOTION_KEYS=new Set(['pDir','pSpeed','pAmt','pSize','pWob','pCustom','camAmt','liveAmt','mBreath','mHead','mHands','mCloth','speed']);
 document.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('input',()=>{const k=el.dataset.k;S[k]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;sync();
   if(MOTION_KEYS.has(k)&&S.live){save();return}if(el.type==='range'||el.type==='text')interacting();queue()}));
 $('iconTint').addEventListener('change',()=>ROLES.forEach(drawThumb));
@@ -824,6 +897,11 @@ async function exportVideo(){
 }
 $('expVid').addEventListener('click',exportVideo);
 $('expChar').addEventListener('click',exportCharVideo);
+// picking a particle type loads that type's natural direction and speed; you can change them after
+function pDefaults(){const d=PTYPES[S.particles];if(!d)return;S.pDir=d.dir;S.pSpeed=d.speed;S.pAmt=1;S.pSize=1;S.pWob=1;S.pCol='auto'}
+$('pGrid').addEventListener('click',e=>{if(!e.target.closest('button'))return;pDefaults();sync();queue()});
+$('pReset').addEventListener('click',()=>{pDefaults();sync();queue()});
+$('pDirQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.pDir=+b.dataset.d;sync();queue()});
 document.querySelectorAll('[data-cam]').forEach(el=>el.addEventListener('change',()=>{S.cam={...(S.cam||{}),[el.dataset.cam]:el.checked};
   if(el.checked&&!S.live){S.live=true;status('Animate turned on so you can see the camera move.')}sync();queue()}));
 // Character on its own, moving, on a flat colour you can key out in CapCut or any editor.
@@ -873,7 +951,7 @@ $('inst').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone)$('iosTip').hidden=false;
 // Bump APP_VERSION together with VERSION in sw.js on every release.
-const APP_VERSION='v15',APP_DATE='Dec 12, 2026';
+const APP_VERSION='v16',APP_DATE='Dec 12, 2026';
 $('verTag').textContent=APP_VERSION;$('verFoot').textContent=`Version ${APP_VERSION} (${APP_DATE}).`;
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
   const hadController=!!navigator.serviceWorker.controller;
